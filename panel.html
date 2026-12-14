@@ -307,6 +307,8 @@ const state = { tokens: 5, free: true, rank: 1, credits: 0, busy: false, roster:
 const POINTS = { loved: 10, liked: 5, neutral: 3, disliked: -5, offended: -10 };
 const GATES = [25, 50, 75];
 const POSE = 'Casual standing cowboyshot. Simple white background.';
+// Main-slot sprite in the warp cockpit: the pilot seen from behind at the helm.
+const MAIN_POSE = 'Highangle, backshot, pointed against the POV, fullbody, ass focus, she is on all fours. Simple white background.';
 // Outfit levels. She only ever moves forward through them during a bond scene,
 // and everything goes back on when the scene ends.
 const OUTFITS = ['suit', 'bikini', 'nude'];
@@ -436,17 +438,25 @@ function clearWhite(url) {
   });
 }
 
-// One sprite per outfit, however many places ask for one. Cached forever once generated.
-function sprite(g, outfit = g.outfit) {
+// One sprite per outfit and pose, however many places ask for one. Cached
+// forever once generated. The standing pose keeps the old g.images cache so
+// old saves keep working; other poses cache alongside it.
+function sprite(g, outfit = g.outfit, pose = POSE) {
   // Saves from before the outfit feature stored a single image string.
   if (!g.images) g.images = g.image ? { suit: g.image } : {};
-  if (g.images[outfit]) return Promise.resolve(g.images[outfit]);
-  const key = [g.name, g.hairColor, g.skin, g.seed, outfit].join(':');
+  const slot = pose === POSE ? null : (g.sprites = g.sprites || {});
+  const hit = slot ? slot[outfit + ':' + pose] : g.images[outfit];
+  if (hit) return Promise.resolve(hit);
+  const key = [g.name, g.hairColor, g.skin, g.seed, outfit, pose].join(':');
   if (!jobs.has(key)) jobs.set(key, root.textToImage({
-      prompt: spritePrompt(g, outfit),
+      prompt: spritePrompt(g, outfit, pose),
       negativePrompt: negativeFor(outfit), resolution: '512x768', removeBackground: true
     }).then(res => clearWhite(res.dataUrl.toString()))
-    .then(url => { g.images[outfit] = url; save(); return url; })
+    .then(url => {
+      if (slot) { slot[outfit + ':' + pose] = url; save(); }
+      else { g.images[outfit] = url; save(); }
+      return url;
+    })
     .finally(() => jobs.delete(key)));
   return jobs.get(key);
 }
@@ -1280,6 +1290,12 @@ function travelTo(a) {
     onArrive: () => { WarpScene.stop(); showArea(a); } });
   describeArea(a);
   setTimeout(() => WarpScene.arrive(), 3000);
+  // The main-slot girl takes the helm: her pilot sprite (pose from the design
+  // doc) is generated or pulled from cache and swapped in over the placeholder.
+  const main = state.roster[0];
+  if (main) sprite(main, main.outfit, MAIN_POSE)
+    .then(url => { if (!$('wp').hidden) WarpScene.setSprite(url); })
+    .catch(e => console.error(e));
 }
 
 function showArea(a) {
