@@ -188,6 +188,22 @@ html,body{margin:0;height:100%;overflow:hidden;background:#050a18;color:#e6f2ff;
 #arLog{color:#ffd27a;font-size:clamp(13px,3vh,16px);line-height:1.4;max-width:640px}
 #arLoot{margin:0;color:#ffd27a;font-size:clamp(12px,2.8vh,15px)}
 #arDesc{margin:0;max-width:640px;font-size:clamp(13px,3vh,16px);line-height:1.4}
+/* ===== SHIP + HQ ===== */
+#ship,#hq{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;gap:10px;padding:12px max(10px,env(safe-area-inset-right)) 12px max(10px,env(safe-area-inset-left));background:#050a18;overflow:auto;text-align:left}
+#ship[hidden],#hq[hidden]{display:none}
+#ship header,#hq header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#ship h2,#hq h2{margin:0;margin-right:auto;font:600 clamp(15px,3.4vh,24px) 'Unbounded',sans-serif}
+#ship>header button,#hq>header button{font:600 14px 'Chakra Petch',sans-serif;background:#0c1c3d;color:#e6f2ff;border:2px solid #24477d;border-radius:4px 18px;padding:9px 16px;cursor:pointer}
+#ship>header button:hover,#hq>header button:hover{border-color:#7de3ff}
+#rooms,#places{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-content:start}
+@media (max-width:640px),(max-aspect-ratio:1/1){#rooms,#places{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{background:radial-gradient(circle at 50% 0%,#14244d,#0a0f26 80%);border:2px solid #24477d;border-radius:4px 18px;padding:10px 12px;text-align:left;color:#e6f2ff;font:400 clamp(12px,2.8vh,16px) 'Chakra Petch',sans-serif;cursor:pointer}
+.tile:hover{border-color:#3ea8ff}
+.tile h3{margin:0 0 4px;font:600 clamp(13px,3vh,18px) 'Unbounded',sans-serif}
+.tile p{margin:3px 0}
+.tile:disabled{opacity:.55;cursor:default}
+.tile:disabled:hover{border-color:#24477d}
+#shipNote,#hqNote{margin:0;min-height:1.3em;color:#ffd27a}
 @keyframes gc-wave{to{background-position:0 -56px}}
 @keyframes gc-turn{0%,25%{transform:rotate(0)}70%,100%{transform:rotate(-90deg)}}
 @keyframes gc-in{from{opacity:0;transform:translateY(30px) scale(.95)}to{opacity:1;transform:none}}
@@ -197,8 +213,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#050a18;color:#e6f2ff;
 
 <div id="go">
   <header>
-    <h1>Recruitment Bay</h1>
+    <h1>Galactic Outriders</h1>
     <p class="sub">Captain rank <b id="rank">1</b> &middot; Tokens <b id="tok">5</b> &middot; Credits <b id="cred">0</b></p>
+    <button id="shipBtn">Ship</button>
+    <button id="hqBtn">HQ</button>
     <button id="pull">Meet applicants (free)</button>
     <button id="up">Test: rank up</button>
     <button id="fight">Test: battle</button>
@@ -254,6 +272,16 @@ html,body{margin:0;height:100%;overflow:hidden;background:#050a18;color:#e6f2ff;
     <div id="arOpts"></div>
     <div id="arLog"></div>
   </div>
+  <div id="ship" hidden>
+    <header><h2>The ship</h2><button id="shipBack">Back</button></header>
+    <div id="rooms"></div>
+    <p id="shipNote" class="mut" role="status"></p>
+  </div>
+  <div id="hq" hidden>
+    <header><h2>Outriders HQ</h2><button id="hqBack">Back</button></header>
+    <div id="places"></div>
+    <p id="hqNote" class="mut" role="status"></p>
+  </div>
   <div class="wp" id="wp" hidden role="group" aria-label="Warp cockpit">
     <div class="wp-in">
       <div class="wp-ceil" aria-hidden="true"></div>
@@ -303,7 +331,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#050a18;color:#e6f2ff;
 const SEED = 820361662;
 const RANK_BONUS = 0.10; // stat gain per captain rank, for new and recruited crew alike
 const NEGATIVE = 'nsfw, nude, nudity, topless, underwear, child, childlike, teenager, young-looking, school uniform, extra limbs, extra fingers, blurry, text, watermark, detailed background';
-const state = { tokens: 5, free: true, rank: 1, credits: 0, busy: false, roster: [], shown: [] };
+const state = { tokens: 5, free: true, rank: 1, credits: 0, busy: false, roster: [], shown: [], ship: { medbay: 0, lounge: 0 } };
 const POINTS = { loved: 10, liked: 5, neutral: 3, disliked: -5, offended: -10 };
 const GATES = [25, 50, 75];
 const POSE = 'Casual standing cowboyshot. Simple white background.';
@@ -685,7 +713,7 @@ async function say() {
     g.chat.push({ who: 'her', text: reply });
     if (!g.bonded && !repeat) {
       // While a milestone picture is pending the chat keeps going, but it earns no bond.
-      if (frozenAt(g) === null) move(g, POINTS[(mood || 'neutral').toLowerCase()]);
+      if (frozenAt(g) === null) move(g, Math.round(POINTS[(mood || 'neutral').toLowerCase()] * (state.ship && state.ship.lounge ? 1.5 : 1)));
       // Undress one step at a time, never backwards, never after bonding.
       if (!g.bonded) {
         const step = OUTFITS.indexOf(want), now = OUTFITS.indexOf(g.outfit);
@@ -1485,7 +1513,7 @@ function expeditionBattle(a) {
 function clearArea() {
   exp.cur.cleared = true;
   exp.lv++;
-  healCrew(.15);
+  healCrew(state.ship && state.ship.medbay ? .3 : .15);
   if (exp.lv >= exp.mission.levels) completeExpedition();
   else showAreaChoice();
 }
@@ -1520,6 +1548,112 @@ function failExpedition(reason) {
   update(); save();
 }
 
+// ===== SHIP AND HQ =====
+function shipNote(t) { $('shipNote').textContent = t; }
+function hqNote(t) { $('hqNote').textContent = t; }
+
+function openCrew() {
+  armed = false;
+  $('wipe').textContent = 'New game';
+  renderRoster();
+  $('sheet').hidden = false;
+}
+
+const slotsLine = () => state.roster.slice(0, 3).map((g, i) =>
+  (i ? '' : '\u2605 ') + g.name + ' (' + g.role + (g.hp == null ? '' : ', ' + g.hp + ' HP') + ')').join(' \u00b7 ') || 'No crew yet.';
+
+function medbayHeal() {
+  const active = state.roster.slice(0, 3);
+  if (!active.length) { shipNote('No crew to treat.'); return; }
+  const hurt = active.filter(g => (g.hp ?? statsNow(g)[0]) < statsNow(g)[0]);
+  if (!hurt.length) { shipNote('Everyone on duty is already healthy.'); return; }
+  const cost = 40;
+  if ((state.credits || 0) < cost) { shipNote('Treatment costs ' + cost + ' credits.'); return; }
+  state.credits -= cost;
+  hurt.forEach(g => { const max = statsNow(g)[0]; g.hp = Math.min(max, Math.max(1, g.hp ?? max) + Math.round(max * .5)); });
+  update(); renderShip(); save();
+  shipNote('The med bay hums. ' + hurt.length + ' treated for ' + cost + ' credits.');
+}
+
+function cargoInfo() {
+  shipNote('Banked: ' + (state.credits || 0) + ' credits' +
+    (exp ? ' \u00b7 expedition loot so far: ' + exp.loot + ' credits, banked only if the mission succeeds' : ''));
+}
+
+const ROOMS = [
+  { name: 'Cockpit', desc: 'Fast travel: pick an expedition and warp out.', act: openCockpit },
+  { name: 'Crew quarters', desc: 'Talk to the crew, change the main slot.', act: openCrew },
+  { name: 'Med bay', desc: 'Treat injuries: half heal for the active crew, 40 credits.', act: medbayHeal },
+  { name: 'Workshop', desc: 'Weapon and gear upgrades arrive in a later update.' },
+  { name: 'Cargo hold', desc: 'Inspect what you are carrying.', act: cargoInfo },
+  { name: 'Lounge', desc: 'Group scenes arrive in a later update.' }
+];
+
+function renderShip() {
+  $('rooms').replaceChildren(...ROOMS.map(r => {
+    const d = document.createElement('button');
+    d.className = 'tile';
+    let html = '<h3>' + r.name + '</h3><p class="mut">' + r.desc + '</p>';
+    if (r.name === 'Med bay')
+      html += '<p class="mut">' + (state.ship && state.ship.medbay ? 'Upgraded: the between-area heal is doubled.' : 'Upgradeable at the Shipyard.') + '</p><p>' + slotsLine() + '</p>';
+    else if (r.name === 'Lounge')
+      html += '<p class="mut">' + (state.ship && state.ship.lounge ? 'Upgraded: bond gains +50%.' : 'Upgradeable at the Shipyard.') + '</p>';
+    else if (r.name === 'Crew quarters') html += '<p>' + slotsLine() + '</p>';
+    d.innerHTML = html;
+    if (!r.act) d.disabled = true;
+    else d.onclick = () => r.act();
+    return d;
+  }));
+}
+
+const PLACES = [
+  { name: 'Command office', desc: 'Report to the General and take an expedition contract.', act: () => { $('hq').hidden = true; openCockpit(); } },
+  { name: 'Recruitment bay', desc: 'Meet applicants and spend recruit tokens.', act: () => { $('hq').hidden = true; } },
+  { name: 'Shipyard', desc: 'Buy rooms and ship upgrades.', act: renderYard },
+  { name: 'Armory', desc: 'Weapons and gear arrive in a later update.' },
+  { name: 'Market', desc: 'Selling loot and gifts arrive in a later update.' },
+  { name: 'Cantina', desc: 'Rumors and side jobs arrive in a later update.' }
+];
+
+function renderHq() {
+  hqNote('');
+  $('places').replaceChildren(...PLACES.map(p => {
+    const d = document.createElement('button');
+    d.className = 'tile';
+    d.innerHTML = '<h3>' + p.name + '</h3><p class="mut">' + p.desc + '</p>';
+    if (!p.act) d.disabled = true;
+    else d.onclick = () => p.act();
+    return d;
+  }));
+}
+
+function renderYard() {
+  const ups = [
+    { id: 'medbay', name: 'Med bay II', cost: 200, desc: 'Crew heal twice as much between areas.' },
+    { id: 'lounge', name: 'Lounge I', cost: 300, desc: 'Bond gains during talks +50%.' }
+  ];
+  const tiles = ups.map(u => {
+    const d = document.createElement('button');
+    d.className = 'tile';
+    d.innerHTML = '<h3>' + u.name + '</h3><p class="mut">' + u.desc + '</p><p>' + (state.ship && state.ship[u.id] ? 'Installed' : u.cost + ' credits') + '</p>';
+    d.disabled = !!(state.ship && state.ship[u.id]) || (state.credits || 0) < u.cost;
+    d.onclick = () => {
+      state.credits -= u.cost;
+      state.ship = state.ship || {};
+      state.ship[u.id] = 1;
+      update(); save();
+      renderYard();
+      hqNote('Installed: ' + u.name + '.');
+    };
+    return d;
+  });
+  const back = document.createElement('button');
+  back.className = 'tile';
+  back.innerHTML = '<h3>\u2190 HQ</h3><p class="mut">Back to the plaza.</p>';
+  back.onclick = renderHq;
+  $('places').replaceChildren(...tiles, back);
+}
+
 // ===== SAVING (stays in this browser) =====
 const db = new Promise((ok, no) => {
   try {
@@ -1544,6 +1678,7 @@ async function load() {
     const saved = await new Promise((ok, no) => { q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
     if (saved) {
       Object.assign(state, saved);
+      state.ship = Object.assign({ medbay: 0, lounge: 0 }, state.ship || {});
       state.roster.forEach(g => {
         // Migrate old saves and make sure every scene starts with her dressed.
         if (!g.images) g.images = g.image ? { suit: g.image } : {};
@@ -1598,7 +1733,12 @@ $('up').onclick = () => {
   update();
   save();
 };
-$('crew').onclick = () => { armed = false; $('wipe').textContent = 'New game'; renderRoster(); $('sheet').hidden = false; };
+$('crew').onclick = openCrew;
+const dockBusy = () => b || exp || !$('chat').hidden;
+$('shipBtn').onclick = () => { if (dockBusy()) return; shipNote(''); renderShip(); $('ship').hidden = false; };
+$('shipBack').onclick = () => { $('ship').hidden = true; };
+$('hqBtn').onclick = () => { if (dockBusy()) return; hqNote(''); renderHq(); $('hq').hidden = false; };
+$('hqBack').onclick = () => { $('hq').hidden = true; };
 $('close').onclick = () => { $('sheet').hidden = true; };
 
 // Fullscreen for phones. Android can also lock to landscape; iPhone browsers may allow neither.
