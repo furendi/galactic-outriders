@@ -204,6 +204,17 @@ html,body{margin:0;height:100%;overflow:hidden;background:#050a18;color:#e6f2ff;
 .tile:disabled{opacity:.55;cursor:default}
 .tile:disabled:hover{border-color:#24477d}
 #shipNote,#hqNote{margin:0;min-height:1.3em;color:#ffd27a}
+/* ===== DATE SCENE ===== */
+#date{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;gap:10px;padding:12px max(10px,env(safe-area-inset-right)) 12px max(10px,env(safe-area-inset-left));background:#050a18}
+#date[hidden]{display:none}
+#date header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#dWho{margin:0;font:600 clamp(15px,3.4vh,22px) 'Unbounded',sans-serif}
+#dVenue{flex:1}
+#dlog{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;text-align:left;font-size:clamp(14px,3.4vh,18px);line-height:1.35}
+#dEntry{display:flex;gap:8px}
+#dEntry input{flex:1;min-width:0;padding:10px 14px;background:#0c1733;border:1px solid #3ea8ff;border-radius:2px 14px;color:#e6f2ff;font:400 16px 'Chakra Petch',sans-serif}
+#date>header button{font:600 14px 'Chakra Petch',sans-serif;background:#0c1c3d;color:#e6f2ff;border:2px solid #24477d;border-radius:4px 18px;padding:9px 16px;cursor:pointer}
+#date>header button:hover{border-color:#7de3ff}
 @keyframes gc-wave{to{background-position:0 -56px}}
 @keyframes gc-turn{0%,25%{transform:rotate(0)}70%,100%{transform:rotate(-90deg)}}
 @keyframes gc-in{from{opacity:0;transform:translateY(30px) scale(.95)}to{opacity:1;transform:none}}
@@ -282,6 +293,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#050a18;color:#e6f2ff;
     <div id="places"></div>
     <p id="hqNote" class="mut" role="status"></p>
   </div>
+  <div id="date" hidden>
+    <header><h2 id="dWho"></h2><span id="dVenue" class="mut"></span><button id="dLeave">End date</button></header>
+    <div id="dlog" aria-live="polite"></div>
+    <div id="dEntry"><input id="dSay" maxlength="300" autocomplete="off" aria-label="Your reply" placeholder="Say something..."><button id="dSend">Send</button></div>
+  </div>
   <div class="wp" id="wp" hidden role="group" aria-label="Warp cockpit">
     <div class="wp-in">
       <div class="wp-ceil" aria-hidden="true"></div>
@@ -331,7 +347,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#050a18;color:#e6f2ff;
 const SEED = 820361662;
 const RANK_BONUS = 0.10; // stat gain per captain rank, for new and recruited crew alike
 const NEGATIVE = 'nsfw, nude, nudity, topless, underwear, child, childlike, teenager, young-looking, school uniform, extra limbs, extra fingers, blurry, text, watermark, detailed background';
-const state = { tokens: 5, free: true, rank: 1, credits: 0, busy: false, roster: [], shown: [], ship: { medbay: 0, lounge: 0 } };
+const state = { tokens: 5, free: true, rank: 1, credits: 0, busy: false, roster: [], shown: [], ship: { medbay: 0, lounge: 0 }, armory: { atk: 0, def: 0 }, dated: false, jobDone: false };
 const POINTS = { loved: 10, liked: 5, neutral: 3, disliked: -5, offended: -10 };
 const GATES = [25, 50, 75];
 const POSE = 'Casual standing cowboyshot. Simple white background.';
@@ -528,7 +544,11 @@ async function writeStory(g, el) {
 
 const LABELS = ['HP', 'ATK', 'DEF', 'SPD', 'EN'];
 // Energy stays fixed; everything else grows with rank.
-const statsNow = g => g.base.map((v, i) => i === 4 ? v : Math.round(v * (1 + RANK_BONUS * (state.rank - 1))));
+const statsNow = g => {
+  const s = g.base.map((v, i) => i === 4 ? v : Math.round(v * (1 + RANK_BONUS * (state.rank - 1))));
+  if (state.armory) { s[1] += state.armory.atk || 0; s[2] += state.armory.def || 0; }
+  return s;
+};
 const statsHtml = g => statsNow(g).map((v, n) => '<div>' + LABELS.at(n) + '<br><b>' + v + '</b></div>').join('');
 
 function card(g, i) {
@@ -597,7 +617,7 @@ function renderRoster() {
     m.className = 'mini';
     if (g.images && g.images.suit) { const img = new Image(); img.src = g.images.suit; img.alt = ''; m.append(img); }
     const t = document.createElement('div');
-    t.textContent = g.name + (g.bonded ? ': bonded' : ': ' + g.flirt + '%') + (state.roster[0] === g ? ' \u2605' : '');
+    t.textContent = g.name + (g.bonded ? ': bond ' + (g.bond ?? 50) + '%' : ': ' + g.flirt + '%') + (state.roster[0] === g ? ' \u2605' : '');
     const st = document.createElement('div');
     st.className = 'stats'; st.style.gridTemplateColumns = '1fr 1fr'; st.innerHTML = statsHtml(g);
     const b = document.createElement('button');
@@ -744,6 +764,7 @@ function move(g, points) {
   g.flirt = next;
   if (next === 100) {
     g.bonded = true;
+    g.bond = g.bond ?? 50;
     // The flirting scene is over, so everything goes back on before she boards.
     if (g.outfit !== 'suit') {
       g.outfit = 'suit';
@@ -1523,6 +1544,8 @@ function completeExpedition() {
   const tokens = exp.mission.tokens;
   state.credits = (state.credits || 0) + gained;
   state.tokens = (state.tokens || 0) + tokens;
+  state.dated = false;
+  state.jobDone = false;
   const m = exp.mission;
   exp = null;
   $('arName').textContent = 'Mission complete';
@@ -1538,6 +1561,8 @@ function completeExpedition() {
 function failExpedition(reason) {
   const lost = exp.loot, m = exp.mission;
   exp = null;
+  state.dated = false;
+  state.jobDone = false;
   $('arName').textContent = 'Mission failed';
   $('arFaction').textContent = m.name;
   $('arDesc').textContent = reason + ' The warp home is quiet. All ' + lost + ' expedition credits were lost; reputation and crew remain.';
@@ -1610,9 +1635,10 @@ const PLACES = [
   { name: 'Command office', desc: 'Report to the General and take an expedition contract.', act: () => { $('hq').hidden = true; openCockpit(); } },
   { name: 'Recruitment bay', desc: 'Meet applicants and spend recruit tokens.', act: () => { $('hq').hidden = true; } },
   { name: 'Shipyard', desc: 'Buy rooms and ship upgrades.', act: renderYard },
-  { name: 'Armory', desc: 'Weapons and gear arrive in a later update.' },
-  { name: 'Market', desc: 'Selling loot and gifts arrive in a later update.' },
-  { name: 'Cantina', desc: 'Rumors and side jobs arrive in a later update.' }
+  { name: 'Armory', desc: 'Permanent weapon and gear upgrades.', act: renderArmory },
+  { name: 'Market', desc: 'Buy gifts for the crew.', act: renderMarket },
+  { name: 'Cantina', desc: 'Rumors and paid side jobs.', act: renderCantina },
+  { name: 'Dates', desc: 'Take a bonded crew member somewhere nice. One date per return.', act: renderDates }
 ];
 
 function renderHq() {
@@ -1627,31 +1653,200 @@ function renderHq() {
   }));
 }
 
+const mkTile = (h, p, act, off) => {
+  const d = document.createElement('button');
+  d.className = 'tile';
+  d.innerHTML = '<h3>' + h + '</h3>' + (p ? '<p class="mut">' + p + '</p>' : '');
+  if (!act || off) d.disabled = true;
+  else d.onclick = act;
+  return d;
+};
+const withBack = (tiles, backAct) => {
+  tiles.push(mkTile('\u2190 HQ', 'Back to the plaza.', backAct || renderHq));
+  $('places').replaceChildren(...tiles);
+};
+
+function bondGain(g, pts) {
+  g.bond = Math.max(0, Math.min(100, (g.bond ?? 50) + Math.round(pts * (state.ship && state.ship.lounge ? 1.5 : 1))));
+}
+
+const YARD_UPS = [
+  { id: 'medbay', name: 'Med bay II', cost: 200, desc: 'Crew heal twice as much between areas.' },
+  { id: 'lounge', name: 'Lounge I', cost: 300, desc: 'Bond gains during talks +50%.' }
+];
 function renderYard() {
-  const ups = [
-    { id: 'medbay', name: 'Med bay II', cost: 200, desc: 'Crew heal twice as much between areas.' },
-    { id: 'lounge', name: 'Lounge I', cost: 300, desc: 'Bond gains during talks +50%.' }
-  ];
-  const tiles = ups.map(u => {
-    const d = document.createElement('button');
-    d.className = 'tile';
-    d.innerHTML = '<h3>' + u.name + '</h3><p class="mut">' + u.desc + '</p><p>' + (state.ship && state.ship[u.id] ? 'Installed' : u.cost + ' credits') + '</p>';
-    d.disabled = !!(state.ship && state.ship[u.id]) || (state.credits || 0) < u.cost;
-    d.onclick = () => {
+  hqNote('');
+  withBack(YARD_UPS.map(u => mkTile(u.name,
+    u.desc + ' \u00b7 ' + (state.ship && state.ship[u.id] ? 'installed' : u.cost + ' credits'),
+    () => {
       state.credits -= u.cost;
       state.ship = state.ship || {};
       state.ship[u.id] = 1;
       update(); save();
       renderYard();
       hqNote('Installed: ' + u.name + '.');
-    };
-    return d;
-  });
-  const back = document.createElement('button');
-  back.className = 'tile';
-  back.innerHTML = '<h3>\u2190 HQ</h3><p class="mut">Back to the plaza.</p>';
-  back.onclick = renderHq;
-  $('places').replaceChildren(...tiles, back);
+    },
+    !!(state.ship && state.ship[u.id]) || (state.credits || 0) < u.cost)));
+}
+
+// ===== ARMORY, MARKET, CANTINA =====
+const ARMORY_UPS = [
+  { id: 'atk', name: 'Edge sharpening', cost: 150, amt: 2, desc: '+2 ATK for the whole crew, permanent.' },
+  { id: 'def', name: 'Plating weave', cost: 150, amt: 2, desc: '+2 DEF for the whole crew, permanent.' }
+];
+function renderArmory() {
+  hqNote('');
+  withBack(ARMORY_UPS.map(u => mkTile(u.name,
+    u.desc + ' \u00b7 ' + (state.armory[u.id] ? 'owned' : u.cost + ' credits'),
+    () => {
+      state.credits -= u.cost;
+      state.armory[u.id] = u.amt;
+      update(); save();
+      renderArmory();
+      hqNote('Bought: ' + u.name + '.');
+    },
+    state.armory[u.id] || (state.credits || 0) < u.cost)));
+}
+
+const GIFTS = [
+  { name: 'Bouquet', cost: 40, pts: 6, desc: 'A bundle of hydroponic flowers.' },
+  { name: 'Rare trinket', cost: 90, pts: 12, desc: 'A little machine that folds starlight.' }
+];
+function renderMarket() {
+  hqNote('');
+  withBack(GIFTS.map(u => mkTile(u.name, u.desc + ' \u00b7 ' + u.cost + ' credits',
+    () => pickGiftRecipient(u), !state.roster.length || (state.credits || 0) < u.cost)));
+}
+function pickGiftRecipient(u) {
+  hqNote('Who gets the ' + u.name.toLowerCase() + '?');
+  withBack(state.roster.map(g => mkTile(g.name,
+    g.bonded ? 'bonded \u00b7 raises her bond' : 'not bonded yet \u00b7 moves her flirt bar',
+    () => giveGift(g, u))));
+}
+function giveGift(g, u) {
+  if ((state.credits || 0) < u.cost) { renderMarket(); hqNote('You cannot afford it.'); return; }
+  state.credits -= u.cost;
+  if (g.bonded) {
+    bondGain(g, u.pts);
+    renderMarket();
+    hqNote(g.name + ' loves it. Bond +' + u.pts + '.');
+  } else {
+    move(g, u.pts);
+    renderMarket();
+    hqNote(g.name + ' accepts it. Her flirt bar moves.');
+  }
+  update(); save();
+}
+
+const RUMORS = [
+  'The General has been asking about your crew by name.',
+  'A pirate crew is selling stolen warp cores cheap, if you dare.',
+  'Half the cantina swears the derelict on Verge-9 hums at night.',
+  'Someone forged Outriders credentials at Dock 12 last week.'
+];
+function renderCantina() {
+  hqNote('');
+  withBack([
+    mkTile('Rumor mill', 'Listen to what the station is whispering.', () => { renderCantina(); hqNote(rand(RUMORS)); }),
+    mkTile('Side job', 'A quick paid errand: 60 credits, once per return.', () => {
+      state.credits = (state.credits || 0) + 60;
+      state.jobDone = true;
+      update(); save();
+      renderCantina();
+      hqNote('The errand pays 60 credits.');
+    }, state.jobDone),
+    mkTile('Faction contacts', 'Contacts arrive in a later update.')
+  ]);
+}
+
+// ===== DATES =====
+const VENUES = [
+  { name: 'Cantina booth', cost: 30, tags: ['drinks', 'food', 'small talk', 'music', 'spice'], desc: 'Drinks and noisy gossip.' },
+  { name: 'Market stroll', cost: 50, tags: ['shopping', 'gifts', 'luxury', 'bargains', 'coins'], desc: 'Windows full of things nobody needs.' },
+  { name: 'Observation dome', cost: 80, tags: ['stars', 'quiet', 'space', 'views', 'silence'], desc: 'The whole galaxy laid out under glass.' }
+];
+let dateState = null;
+
+function renderDates() {
+  hqNote('');
+  if (state.dated) { withBack([]); hqNote('One date per return. Finish another expedition first.'); return; }
+  const bonded = state.roster.filter(g => g.bonded);
+  if (!bonded.length) { withBack([]); hqNote('No one is bonded with you yet. Fill a flirt bar to 100 first.'); return; }
+  withBack(bonded.map(g => mkTile(g.name, g.role + ' \u00b7 bond ' + (g.bond ?? 50) + '%', () => renderVenues(g))));
+}
+function renderVenues(g) {
+  hqNote('');
+  withBack(VENUES.map(v => mkTile(v.name, v.desc + ' \u00b7 ' + v.cost + ' credits', () => startDate(g, v), (state.credits || 0) < v.cost)));
+}
+function venueMatch(g, v) {
+  return v.tags.some(t => g.likes.some(l => { const s = l.toLowerCase(); return s.includes(t) || t.includes(s); }));
+}
+const dLog = (t, who) => {
+  const d = document.createElement('div');
+  d.className = 'msg ' + who;
+  d.textContent = t;
+  $('dlog').append(d);
+  $('dlog').scrollTop = $('dlog').scrollHeight;
+};
+const datePersona = g => 'You are ' + g.name + ', a ' + g.age + ' year old woman, a ' + g.role + ' in a space mercenary company, bonded with the captain. ' +
+  'Personality: ' + g.archetype + ', ' + g.trait + '. Way of speaking: ' + g.speech + '. Likes: ' + g.likes.join(', ') + '. Dislikes: ' + g.dislikes.join(', ') + '. ' +
+  (g.story ? 'Background: ' + g.story + ' ' : '') + 'This is a warm, tasteful romantic date. Stay in character.';
+
+function startDate(g, v) {
+  if (state.dated || dateState) { renderDates(); hqNote('One date per return.'); return; }
+  if ((state.credits || 0) < v.cost) { renderVenues(g); hqNote('That date costs ' + v.cost + ' credits.'); return; }
+  state.credits -= v.cost;
+  state.dated = true;
+  update(); save();
+  dateState = { g, venue: v, round: 0, points: 0, busy: false };
+  $('hq').hidden = true;
+  $('date').hidden = false;
+  $('dWho').textContent = g.name;
+  $('dVenue').textContent = v.name;
+  $('dlog').replaceChildren();
+  dLog('You take ' + g.name + ' to ' + v.name.toLowerCase() + '. ' + v.desc, 'note');
+  herDateLine('Open the date with one short line.').then(line => dLog(line, 'her')).catch(e => console.error(e));
+}
+async function herDateLine(prompt) {
+  const g = dateState.g;
+  const fallback = g.name + ' settles in beside you.';
+  try {
+    const out = await root.aiText({ instruction: datePersona(g) +
+      '\nYou are on a date at ' + dateState.venue.name + ' with the captain. ' + prompt + ' Reply with only the words you say.' });
+    return out.toString().trim() || fallback;
+  } catch (e) { console.error(e); return fallback; }
+}
+async function dateSay() {
+  const st = dateState;
+  if (!st || st.busy || st.round >= 3) return;
+  const text = $('dSay').value.trim();
+  if (!text) return;
+  $('dSay').value = '';
+  st.busy = true;
+  dLog(text, 'me');
+  try {
+    const g = st.g;
+    const out = (await root.aiText({ instruction: datePersona(g) +
+      '\nYou are on a date at ' + st.venue.name + '.\nJudge the captain\'s last line as ' + g.name + ' would: loved, liked, neutral, disliked or offended.\n' +
+      'Then answer it in character in one or two sentences.\nUse exactly this format:\nREACTION: word\nREPLY: your words' })).toString();
+    const mood = (out.match(/REACTION:\W*(loved|liked|neutral|disliked|offended)/i) || [])[1];
+    const reply = (out.split(/REPLY:/i)[1] || '').trim() || g.name + ' smiles at that.';
+    st.points += { loved: 4, liked: 4, neutral: 2, disliked: 0, offended: 0 }[(mood || 'neutral').toLowerCase()];
+    dLog(reply, 'her');
+    st.round++;
+    if (st.round >= 3) endDate();
+  } catch (e) { console.error(e); dLog('The signal dropped. Say it again.', 'note'); }
+  st.busy = false;
+}
+function endDate() {
+  if (!dateState) return;
+  const g = dateState.g, v = dateState.venue;
+  const match = venueMatch(g, v);
+  const total = dateState.points + (match ? 5 : 0);
+  bondGain(g, total);
+  dLog('The date winds down.' + (match ? ' ' + v.name + ' suits her perfectly.' : '') + ' Bond +' + total + '.', 'note');
+  dateState = null;
+  renderRoster(); update(); save();
 }
 
 // ===== SAVING (stays in this browser) =====
@@ -1679,8 +1874,12 @@ async function load() {
     if (saved) {
       Object.assign(state, saved);
       state.ship = Object.assign({ medbay: 0, lounge: 0 }, state.ship || {});
+      state.armory = Object.assign({ atk: 0, def: 0 }, state.armory || {});
+      state.dated = state.dated || false;
+      state.jobDone = state.jobDone || false;
       state.roster.forEach(g => {
         // Migrate old saves and make sure every scene starts with her dressed.
+        if (g.bonded && g.bond == null) g.bond = 50;
         if (!g.images) g.images = g.image ? { suit: g.image } : {};
         delete g.image;
         g.outfit = 'suit';
@@ -1739,6 +1938,15 @@ $('shipBtn').onclick = () => { if (dockBusy()) return; shipNote(''); renderShip(
 $('shipBack').onclick = () => { $('ship').hidden = true; };
 $('hqBtn').onclick = () => { if (dockBusy()) return; hqNote(''); renderHq(); $('hq').hidden = false; };
 $('hqBack').onclick = () => { $('hq').hidden = true; };
+$('dSend').onclick = dateSay;
+$('dSay').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) dateSay(); };
+$('dLeave').onclick = () => {
+  if (dateState) endDate();
+  dateState = null;
+  $('date').hidden = true;
+  renderHq();
+  $('hq').hidden = false;
+};
 $('close').onclick = () => { $('sheet').hidden = true; };
 
 // Fullscreen for phones. Android can also lock to landscape; iPhone browsers may allow neither.
