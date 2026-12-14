@@ -617,15 +617,16 @@ function renderRoster() {
     m.className = 'mini';
     if (g.images && g.images.suit) { const img = new Image(); img.src = g.images.suit; img.alt = ''; m.append(img); }
     const t = document.createElement('div');
-    t.textContent = g.name + (g.bonded ? ': bond ' + (g.bond ?? 50) + '%' : ': ' + g.flirt + '%') + ' \u00b7 trust ' + (g.trust ?? 50) + (state.roster[0] === g ? ' \u2605' : '');
+    t.textContent = g.name + (g.kidnapped ? ': kidnapped' : g.bonded ? ': bond ' + (g.bond ?? 50) + '%' : ': ' + g.flirt + '%') + ' \u00b7 trust ' + (g.trust ?? 50) + (g.jealous ? ' \u00b7 jealous' : '') + (state.roster[0] === g ? ' \u2605' : '');
     const st = document.createElement('div');
     st.className = 'stats'; st.style.gridTemplateColumns = '1fr 1fr'; st.innerHTML = statsHtml(g);
     const b = document.createElement('button');
     b.textContent = 'Talk';
+    b.disabled = !!g.kidnapped;
     b.onclick = () => openChat(g);
     const m2 = document.createElement('button');
     m2.textContent = state.roster[0] === g ? '\u2605 Main slot' : 'Make main';
-    m2.disabled = state.roster[0] === g || state.roster.length < 2;
+    m2.disabled = state.roster[0] === g || state.roster.length < 2 || !!g.kidnapped;
     m2.onclick = () => {
       state.roster = [g, ...state.roster.filter(x => x !== g)];
       save(); renderRoster();
@@ -678,6 +679,7 @@ function drawChat() {
 }
 
 async function openChat(g) {
+  if (g.kidnapped) return;
   current = g;
   $('sheet').hidden = true;
   $('chat').hidden = false;
@@ -731,6 +733,11 @@ async function say() {
     const reply = (out.split(/REPLY:/i)[1] || out.replace(/REACTION:.*/i, '').replace(/OUTFIT:.*/i, '')).trim();
     if (!reply) throw new Error('empty reply');
     g.chat.push({ who: 'her', text: reply });
+    if (g.jealous) {
+      g.jealous = false;
+      g.trust = Math.min(100, (g.trust ?? 50) + 5);
+      g.chat.push({ who: 'note', text: 'The air between you is clear again. Trust +5.' });
+    }
     if (!g.bonded && !repeat) {
       // While a milestone picture is pending the chat keeps going, but it earns no bond.
       if (frozenAt(g) === null) move(g, Math.round(POINTS[(mood || 'neutral').toLowerCase()] * (state.ship && state.ship.lounge ? 1.5 : 1)));
@@ -765,6 +772,14 @@ function move(g, points) {
   if (next === 100) {
     g.bonded = true;
     g.bond = g.bond ?? 50;
+    state.roster.forEach(o => {
+      if (o !== g && o.bonded && !o.jealous && !o.kidnapped && Math.random() < .3) {
+        o.jealous = true;
+        o.trust = Math.max(0, (o.trust ?? 50) - 10);
+        o.chat.push({ who: 'note', text: o.name + ' saw how close you and ' + g.name + ' got. She is jealous; talk to her.' });
+        if (current === o) drawChat();
+      }
+    });
     // The flirting scene is over, so everything goes back on before she boards.
     if (g.outfit !== 'suit') {
       g.outfit = 'suit';
@@ -882,7 +897,7 @@ function rollTestFoes() {
 
 function startBattle(spec = {}) {
   if (b) return;
-  const crew = state.roster.slice(0, 3).map(g => {
+  const crew = state.roster.filter(g => !g.kidnapped).slice(0, 3).map(g => {
     const s = statsNow(g);
     return { side: 'crew', g, name: g.name, role: g.role, hp: Math.max(1, g.hp ?? s[0]), maxHp: s[0], atk: s[1], def: s[2], spd: s[3], en: s[4], maxEn: s[4], guarding: false, alive: true };
   });
@@ -1377,7 +1392,7 @@ function travelTo(a) {
   setTimeout(() => WarpScene.arrive(), 3000);
   // The main-slot girl takes the helm: her pilot sprite (pose from the design
   // doc) is generated or pulled from cache and swapped in over the placeholder.
-  const main = state.roster[0];
+  const main = state.roster.find(g => !g.kidnapped);
   if (main) sprite(main, main.outfit, MAIN_POSE, PILOT_SEED)
     .then(url => { if (!$('wp').hidden) WarpScene.setSprite(url); })
     .catch(e => console.error(e));
@@ -1395,7 +1410,7 @@ function showArea(a) {
 }
 
 function healCrew(fraction) {
-  state.roster.slice(0, 3).forEach(g => {
+  state.roster.filter(g => !g.kidnapped).slice(0, 3).forEach(g => {
     const max = statsNow(g)[0];
     g.hp = Math.min(max, Math.max(1, g.hp ?? max) + Math.round(max * fraction));
   });
@@ -1547,6 +1562,14 @@ function expeditionBattle(a) {
         exp.loot += gain;
         logArea('The ' + a.name.toLowerCase() + ' is cleared. Salvage: ' + gain + ' credits.');
         clearArea();
+      } else if (res === 'defeat' && a.type === 'pirate') {
+        const party = state.roster.filter(g => !g.kidnapped).slice(0, 3);
+        if (party.length > 1) {
+          const victim = party[Math.floor(Math.random() * party.length)];
+          victim.kidnapped = true;
+          victim.chat = [];
+          failExpedition(victim.name + ' was dragged off by the pirates. The rest of you barely escaped.');
+        } else failExpedition('The crew was defeated.');
       } else {
         failExpedition(res === 'fled' ? 'You fled the fight.' : 'The crew was defeated.');
       }
@@ -1617,11 +1640,16 @@ function openCrew() {
   $('sheet').hidden = false;
 }
 
-const slotsLine = () => state.roster.slice(0, 3).map((g, i) =>
-  (i ? '' : '\u2605 ') + g.name + ' (' + g.role + (g.hp == null ? '' : ', ' + g.hp + ' HP') + ')').join(' \u00b7 ') || 'No crew yet.';
+const slotsLine = () => {
+  const free = state.roster.filter(g => !g.kidnapped);
+  const line = free.slice(0, 3).map((g, i) =>
+    (i ? '' : '\u2605 ') + g.name + ' (' + g.role + (g.hp == null ? '' : ', ' + g.hp + ' HP') + ')').join(' \u00b7 ') || 'No crew yet.';
+  const taken = state.roster.filter(g => g.kidnapped).map(g => g.name);
+  return taken.length ? line + ' \u00b7 ' + taken.join(', ') + (taken.length > 1 ? ' are missing!' : ' is missing!') : line;
+};
 
 function medbayHeal() {
-  const active = state.roster.slice(0, 3);
+  const active = state.roster.filter(g => !g.kidnapped).slice(0, 3);
   if (!active.length) { shipNote('No crew to treat.'); return; }
   const hurt = active.filter(g => (g.hp ?? statsNow(g)[0]) < statsNow(g)[0]);
   if (!hurt.length) { shipNote('Everyone on duty is already healthy.'); return; }
@@ -1700,7 +1728,8 @@ const withBack = (tiles, backAct) => {
 };
 
 function bondGain(g, pts) {
-  g.bond = Math.max(0, Math.min(100, (g.bond ?? 50) + Math.round(pts * (state.ship && state.ship.lounge ? 1.5 : 1))));
+  const mult = (state.ship && state.ship.lounge ? 1.5 : 1) * (g.jealous ? .5 : 1);
+  g.bond = Math.max(0, Math.min(100, (g.bond ?? 50) + Math.round(pts * mult)));
 }
 
 const YARD_UPS = [
@@ -1753,8 +1782,8 @@ function renderMarket() {
 function pickGiftRecipient(u) {
   hqNote('Who gets the ' + u.name.toLowerCase() + '?');
   withBack(state.roster.map(g => mkTile(g.name,
-    g.bonded ? 'bonded \u00b7 raises her bond' : 'not bonded yet \u00b7 moves her flirt bar',
-    () => giveGift(g, u))));
+    g.kidnapped ? 'kidnapped' : g.bonded ? 'bonded \u00b7 raises her bond' : 'not bonded yet \u00b7 moves her flirt bar',
+    () => giveGift(g, u), !!g.kidnapped)));
 }
 function giveGift(g, u) {
   if ((state.credits || 0) < u.cost) { renderMarket(); hqNote('You cannot afford it.'); return; }
@@ -1772,11 +1801,36 @@ function giveGift(g, u) {
 }
 
 // ===== THE GENERAL =====
+function rescueMission() {
+  if (b || exp) return;
+  $('hq').hidden = true;
+  const victim = state.roster.filter(g => g.kidnapped)[0];
+  startBattle({
+    foes: expeditionFoes({ threat: 6, wealth: 3, name: 'pirate camp', faction: 'Pirates', type: 'pirate' }, false),
+    onEnd: res => {
+      if (res === 'victory' && victim) {
+        victim.kidnapped = false;
+        victim.trust = Math.min(100, (victim.trust ?? 50) + 15);
+        victim.bond = Math.min(100, (victim.bond ?? 50) + 10);
+        victim.chat.push({ who: 'note', text: victim.name + ' is back aboard. She knew you would come. Trust +15, Bond +10.' });
+        renderRoster(); update(); save();
+        $('cards').innerHTML = '<p class="mut">' + victim.name + ' is safe. Her Trust and Bond soar.</p>';
+      } else {
+        $('cards').innerHTML = '<p class="mut">The raid failed. She is still held; you can try again any time.</p>';
+      }
+    }
+  });
+}
+
 function renderOffice() {
   hqNote('');
   state.gen = state.gen || { trust: 20, bond: 0 };
   const g = state.gen;
+  const missing = state.roster.filter(g => g.kidnapped);
   withBack([
+    ...(missing.length ? [mkTile('Rescue mission',
+      missing.map(g => g.name).join(', ') + (missing.length > 1 ? ' are' : ' is') + ' held in a pirate camp. Raid it to free her.',
+      rescueMission)] : []),
     mkTile('Take a contract', 'Expeditions are chosen at the cockpit. Elite contracts open at her Trust 50.',
       () => { $('hq').hidden = true; openCockpit(); }),
     mkTile('Check in', 'A short private word: her Bond +4, once per return.', () => {
@@ -1825,8 +1879,8 @@ let dateState = null;
 function renderDates() {
   hqNote('');
   if (state.dated) { withBack([]); hqNote('One date per return. Finish another expedition first.'); return; }
-  const bonded = state.roster.filter(g => g.bonded);
-  if (!bonded.length) { withBack([]); hqNote('No one is bonded with you yet. Fill a flirt bar to 100 first.'); return; }
+  const bonded = state.roster.filter(g => g.bonded && !g.kidnapped && !g.jealous);
+  if (!bonded.length) { withBack([]); hqNote(state.roster.some(g => g.bonded && !g.kidnapped && g.jealous) ? 'Your bonded crew is jealous. Talk to her first.' : 'No one is bonded with you yet. Fill a flirt bar to 100 first.'); return; }
   withBack(bonded.map(g => mkTile(g.name, g.role + ' \u00b7 bond ' + (g.bond ?? 50) + '%', () => renderVenues(g))));
 }
 function renderVenues(g) {
