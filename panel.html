@@ -52,9 +52,45 @@ html,body{margin:0;height:100%;overflow:hidden;background:#050a18;color:#e6f2ff;
 .msg.me{align-self:flex-end;background:#3ea8ff;color:#04101f;border-radius:16px 4px 16px 16px}
 .msg.note{align-self:center;background:none;color:#ff8fc6;text-align:center}
 .shot{align-self:center;max-width:min(100%,520px);width:100%;border:1px solid #ff6fb5;border-radius:4px 18px;flex:none}
+.shotwrap{align-self:center;max-width:min(100%,520px);width:100%;flex:none;display:flex;flex-direction:column;gap:4px}
+.shotwrap .shot{max-width:100%}
+#log .redo{align-self:center;font:600 13px 'Chakra Petch',sans-serif;background:#0c1733;color:#ff8fc6;border:1px solid #ff6fb5;border-radius:2px 12px;padding:6px 14px;cursor:pointer}
+#log .redo:disabled{opacity:.4;cursor:default}
 #gate,#entry{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
 #gate input{flex:1;min-width:0;padding:10px 14px;background:#0c1733;border:1px solid #ff6fb5;border-radius:2px 14px;color:#e6f2ff;font:400 16px 'Chakra Petch',sans-serif}
 #say{flex:1;min-width:0;padding:10px 14px;background:#0c1733;border:1px solid #3ea8ff;border-radius:2px 14px;color:#e6f2ff;font:400 16px 'Chakra Petch',sans-serif}
+#battle{position:fixed;inset:0;z-index:8;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:8px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));background:#050a18}
+#battle[hidden]{display:none}
+#battle header{display:flex;align-items:center;gap:10px}
+#battle h2{margin:0 auto 0 0;font:600 clamp(14px,3.4vh,22px) 'Unbounded',sans-serif}
+#battle>header button{font:600 14px 'Chakra Petch',sans-serif;background:#ff6fb5;color:#04101f;border:0;border-radius:12px 3px;padding:8px 14px;cursor:pointer}
+#foes,#party{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;flex:none}
+.fcard{width:150px;background:#0c1733;border:1px solid #24477d;border-radius:4px 14px;padding:6px;font-size:13px;text-align:center}
+.fcard.foe{border-color:#ff6fb5}
+.fcard.dead{opacity:.35}
+.fcard.active{box-shadow:0 0 14px #3ea8ff}
+.fcard.targetable{cursor:pointer;border-color:#7de3ff;box-shadow:0 0 10px #7de3ff}
+.fcard h3{margin:0 0 4px;font:600 14px 'Chakra Petch',sans-serif}
+.fcard .role{color:#9db4d6;font-size:12px}
+.fcard .main{color:#ffd479;font-size:11px}
+.bar{height:8px;background:#14244d;border-radius:4px;overflow:hidden;margin:4px 0 2px}
+.bar i{display:block;height:100%;background:#7de3ff}
+.bar.en i{background:#ffd479}
+.barlabel{font-size:11px;color:#9db4d6}
+.intent{color:#ff8fc6;font-size:12px;min-height:15px}
+#blog{flex:1;min-height:0;overflow:auto;background:#0c1733;border:1px solid #24477d;border-radius:4px 14px;padding:8px 12px;font-size:clamp(13px,3vh,16px);line-height:1.4;text-align:left}
+#pnote{margin:0;min-height:1.2em;color:#ffd479;font-size:clamp(12px,2.8vh,15px)}
+#cmds,#acts{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;flex:none}
+#acts button,#cmds button{font:600 clamp(12px,3vh,15px) 'Chakra Petch',sans-serif;background:#3ea8ff;color:#04101f;border:0;border-radius:12px 3px;padding:8px 12px;cursor:pointer}
+#acts .sk{background:#7de3ff}
+#acts #cmd{background:#ffd479}
+#cmds button{background:#0c1733;color:#e6f2ff;border:1px solid #3ea8ff}
+#cmds[hidden]{display:none}
+#acts button:disabled,#cmds button:disabled{opacity:.4;cursor:default}
+#result{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;background:#050a18e6}
+#result[hidden]{display:none}
+#result p{margin:0;font:600 clamp(16px,4vh,26px) 'Unbounded',sans-serif}
+#result button{font:600 16px 'Chakra Petch',sans-serif;background:#3ea8ff;color:#04101f;border:0;border-radius:12px 3px;padding:12px 20px;cursor:pointer}
 @keyframes gc-wave{to{background-position:0 -56px}}
 @keyframes gc-turn{0%,25%{transform:rotate(0)}70%,100%{transform:rotate(-90deg)}}
 @keyframes gc-in{from{opacity:0;transform:translateY(30px) scale(.95)}to{opacity:1;transform:none}}
@@ -65,9 +101,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#050a18;color:#e6f2ff;
 <div id="go">
   <header>
     <h1>Recruitment Bay</h1>
-    <p class="sub">Captain rank <b id="rank">1</b> &middot; Tokens <b id="tok">5</b></p>
+    <p class="sub">Captain rank <b id="rank">1</b> &middot; Tokens <b id="tok">5</b> &middot; Credits <b id="cred">0</b></p>
     <button id="pull">Meet applicants (free)</button>
     <button id="up">Test: rank up</button>
+    <button id="fight">Test: battle</button>
     <button id="crew">Crew (<span id="count">0</span>)</button>
     <button class="fs" hidden>Fullscreen</button>
   </header>
@@ -87,6 +124,27 @@ html,body{margin:0;height:100%;overflow:hidden;background:#050a18;color:#e6f2ff;
       <div id="entry"><input id="say" maxlength="300" autocomplete="off" aria-label="Your reply" placeholder="Say something..."><button id="send">Send</button></div>
     </div>
   </div>
+  <div id="battle" hidden>
+    <header><h2>Skirmish</h2><button id="flee">Flee</button></header>
+    <div id="foes"></div>
+    <div id="blog" aria-live="polite"></div>
+    <div id="party"></div>
+    <p id="pnote" role="status"></p>
+    <div id="cmds" hidden>
+      <button id="cFocus">Focus fire</button>
+      <button id="cSwap">Swap main slot</button>
+      <button id="cCancel">Cancel</button>
+    </div>
+    <div id="acts">
+      <button id="atk">Attack</button>
+      <button id="sk0" class="sk"></button>
+      <button id="sk1" class="sk"></button>
+      <button id="sk2" class="sk"></button>
+      <button id="grd">Guard</button>
+      <button id="cmd">Command</button>
+    </div>
+    <div id="result" hidden><p id="resText"></p><button id="resOk">Continue</button></div>
+  </div>
 </div>
 <div id="turn">
   <i aria-hidden="true"></i>
@@ -100,7 +158,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#050a18;color:#e6f2ff;
 const SEED = 820361662;
 const RANK_BONUS = 0.10; // stat gain per captain rank, for new and recruited crew alike
 const NEGATIVE = 'nsfw, nude, nudity, topless, underwear, child, childlike, teenager, young-looking, school uniform, extra limbs, extra fingers, blurry, text, watermark, detailed background';
-const state = { tokens: 5, free: true, rank: 1, busy: false, roster: [], shown: [] };
+const state = { tokens: 5, free: true, rank: 1, credits: 0, busy: false, roster: [], shown: [] };
 const POINTS = { loved: 10, liked: 5, neutral: 3, disliked: -5, offended: -10 };
 const GATES = [25, 50, 75];
 const POSE = 'Casual standing cowboyshot. Simple white background.';
@@ -112,7 +170,7 @@ const OUTFIT_FALLBACK = { suit: 'fullbody form-fitting skintight futuristic suit
 const NEG_DROP = { suit: [], bikini: ['nsfw', 'underwear'], nude: ['nsfw', 'nude', 'nudity', 'topless', 'underwear'] };
 const OUTFIT_DESC = { suit: 'her skintight futuristic flight suit', bikini: 'only a skintight futuristic bikini', nude: 'nothing at all, she is nude' };
 const jobs = new Map(), talking = new WeakSet();
-let current = null;
+let current = null, regen = false;
 const $ = id => document.getElementById(id);
 
 const pick = list => root[list].selectOne.evaluateItem.toString();
@@ -164,7 +222,7 @@ function rollGirl(usedNames) {
 
 // Used for the original sprite and for every clothing variant. The shared seed
 // keeps her recognisable across outfits.
-function spritePrompt(g, outfit, pose = POSE, seed = true) {
+function spritePrompt(g, outfit, pose = POSE, seed = true, seedVal = g.seed) {
   const an = /^[aeiou]/i.test(g.archetype) ? 'an' : 'a';
   const wearing = outfit === 'nude'
     ? 'She is completely nude.'
@@ -173,7 +231,7 @@ function spritePrompt(g, outfit, pose = POSE, seed = true) {
   return '(' + g.name + ' is a ' + g.age + ' year old ' + g.skin + ' sexy ' + g.body + ' adult woman with ' + g.shape + '. ' +
     'She has ' + g.hairColor + ' ' + g.hairLength + ' ' + g.hairStyle + ' hair, ' + g.eyes + ' eyes and ' + g.detail + '. ' +
     wearing + ' ' +
-    'She has ' + an + ' ' + g.archetype + ' facial expression. ' + pose + (seed ? ' (seed:::' + g.seed + ')) ' : ') ') +
+    'She has ' + an + ' ' + g.archetype + ' facial expression. ' + pose + (seed ? ' (seed:::' + seedVal + ')) ' : ') ') +
     root.animeStyle.selectOne.evaluateItem.toString();
 }
 
@@ -311,6 +369,7 @@ function card(g, i) {
 function update() {
   $('tok').textContent = state.tokens;
   $('rank').textContent = state.rank;
+  $('cred').textContent = state.credits || 0;
   $('pull').textContent = state.free ? 'Meet applicants (free)' : 'New applicants (1 token)';
   $('pull').disabled = !state.free && state.tokens < 1;
 }
@@ -366,7 +425,16 @@ function bubble(m) {
     const img = new Image();
     img.className = 'shot'; img.src = m.text; img.alt = 'A moment with ' + current.name;
     img.onload = () => { $('log').scrollTop = $('log').scrollHeight; };
-    return img;
+    if (!m.scene) return img;
+    const wrap = document.createElement('div');
+    wrap.className = 'shotwrap';
+    const redo = document.createElement('button');
+    redo.className = 'redo';
+    redo.textContent = 'Redo picture (new seed)';
+    redo.disabled = regen || talking.has(current);
+    redo.onclick = () => redoShot(m);
+    wrap.append(img, redo);
+    return wrap;
   }
   const d = document.createElement('div');
   d.className = 'msg ' + m.who;
@@ -379,7 +447,7 @@ const frozenAt = g => g.bonded ? null : GATES.find(x => g.flirt === x && !g.open
 function drawChat() {
   const g = current;
   if (!g) return;
-  const frozen = frozenAt(g) !== null, busy = talking.has(g);
+  const frozen = frozenAt(g) !== null, busy = talking.has(g) || regen;
   $('who').textContent = g.name + (g.bonded ? ' (bonded)' : '');
   $('fill').style.height = g.flirt + '%';
   $('bar').setAttribute('aria-valuenow', g.flirt);
@@ -426,7 +494,7 @@ const undressNote = (g, outfit) => outfit === 'bikini'
 
 async function say() {
   const g = current, text = $('say').value.trim();
-  if (!g || !text || talking.has(g)) return;
+  if (!g || !text || talking.has(g) || regen) return;
   $('say').value = '';
   const repeat = g.chat.some(m => m.who === 'me' && m.text.toLowerCase() === text.toLowerCase());
   const mine = { who: 'me', text };
@@ -494,7 +562,7 @@ function move(g, points) {
 // writing her whole sprite, and anything shorter the AI turns into a full prompt.
 async function moment() {
   const g = current, gate = g && frozenAt(g);
-  if (gate === null || talking.has(g)) return;
+  if (gate === null || talking.has(g) || regen) return;
   const idea = $('shot').value.trim();
   if (!idea) return;
   $('shot').value = '';
@@ -521,11 +589,14 @@ async function moment() {
       if (tooFar(scene) > level)
         scene = 'Sharing a quiet moment with the captain by the ship window, smiling softly.';
     }
+    const neg = negativeFor(g.outfit).replace(', detailed background', '');
     const res = await root.textToImage({
       prompt: spritePrompt(g, g.outfit, 'Scene: ' + scene, false),
-      negativePrompt: negativeFor(g.outfit).replace(', detailed background', ''), resolution: '768x512'
+      negativePrompt: neg, resolution: '768x512'
     });
-    Object.assign(slot, { who: 'img', text: res.dataUrl.toString() });
+    // Scene, outfit and negative prompt are kept so the picture can be redone
+    // later with a fresh seed and the exact same prompt.
+    Object.assign(slot, { who: 'img', text: res.dataUrl.toString(), scene, outfit: g.outfit, neg });
   } catch (e) {
     console.error(e);
     g.opened.splice(g.opened.indexOf(gate), 1);
@@ -536,6 +607,313 @@ async function moment() {
   talking.delete(g);
   save(); drawChat();
 }
+
+// Same prompt and outfit as the original picture, but a brand new seed.
+async function redoShot(m) {
+  const g = current;
+  if (!g || !m || m.who !== 'img' || !m.scene || regen || talking.has(g)) return;
+  regen = true;
+  const slot = { who: 'note', text: 'Redoing the picture...' };
+  g.chat.splice(g.chat.indexOf(m) + 1, 0, slot);
+  drawChat();
+  try {
+    const prompt = spritePrompt(g, m.outfit, 'Scene: ' + m.scene, true, Math.floor(Math.random() * 1e9));
+    const res = await root.textToImage({ prompt, negativePrompt: m.neg, resolution: '768x512' });
+    m.text = res.dataUrl.toString();
+    save();
+  } catch (e) {
+    console.error(e);
+    g.chat.push({ who: 'note', text: 'The picture did not come through. Try again.' });
+  }
+  g.chat.splice(g.chat.indexOf(slot), 1);
+  regen = false;
+  if (current === g) drawChat();
+}
+
+// ===== COMBAT (placeholder enemies; real foes come with expeditions) =====
+const ENEMY_POOL = [
+  { name: 'Pirate Grunt', hp: 60, atk: 12, def: 6, spd: 9 },
+  { name: 'Corsair Raider', hp: 85, atk: 15, def: 8, spd: 7 },
+  { name: 'Sentry Drone', hp: 45, atk: 11, def: 4, spd: 14 },
+  { name: 'Merc Enforcer', hp: 110, atk: 18, def: 10, spd: 5 }
+];
+const SKILL_MULT = [1.3, 1.7, 2.2];
+const INTENT_TEXT = { attack: 'Attacks', heavy: 'Heavy hit incoming', guard: 'Guards' };
+let b = null, pending = null;
+
+const blog = t => { if (b) { b.log.push(t); renderBattle(); } };
+
+const capAbility = (role, kind) => {
+  const main = b.crew[0];
+  return main.alive && main.role === role && kind;
+};
+
+function damage(atk, def, mult) {
+  return Math.max(1, Math.round((atk * mult - def * 0.5) * (0.9 + Math.random() * 0.2)));
+}
+
+function startBattle() {
+  if (b) return;
+  const crew = state.roster.slice(0, 3).map(g => {
+    const s = statsNow(g);
+    return { side: 'crew', g, name: g.name, role: g.role, hp: s[0], maxHp: s[0], atk: s[1], def: s[2], spd: s[3], en: s[4], maxEn: s[4], guarding: false, alive: true };
+  });
+  if (!crew.length) { $('cards').innerHTML = '<p class="mut">Recruit someone before fighting.</p>'; return; }
+  const pool = ENEMY_POOL.slice();
+  const foes = [];
+  const n = 1 + Math.floor(Math.random() * 3);
+  for (let i = 0; i < n && pool.length; i++) {
+    const t = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+    foes.push({ side: 'foe', name: t.name, hp: t.hp, maxHp: t.hp, atk: t.atk, def: t.def, spd: t.spd, guarding: false, alive: true, intent: 'attack' });
+  }
+  b = { crew, foes, order: [], idx: 0, round: 0, cmdUsed: false, focus: null, log: ['Hostiles board the ship. Fight!'], over: null };
+  $('battle').hidden = false;
+  newRound();
+}
+
+function newRound() {
+  b.round++;
+  b.cmdUsed = false;
+  b.focus = null;
+  b.order = [...b.crew, ...b.foes].filter(f => f.alive)
+    .sort((x, y) => y.spd - x.spd || (x.side === 'crew' ? -1 : 1));
+  b.idx = 0;
+  b.foes.forEach(f => {
+    if (!f.alive) return;
+    const r = Math.random();
+    f.intent = r < 0.6 ? 'attack' : r < 0.85 ? 'heavy' : 'guard';
+  });
+  blog('Round ' + b.round);
+  nextTurn();
+}
+
+function nextTurn() {
+  while (b.idx < b.order.length && !b.order[b.idx].alive) b.idx++;
+  if (b.idx >= b.order.length) { if (!b.over) newRound(); return; }
+  const f = b.order[b.idx];
+  f.guarding = false;
+  b.active = f;
+  pending = null;
+  renderBattle();
+  if (f.side === 'foe') foeTurn(f);
+}
+
+function foeTurn(f) {
+  if (b.over) return;
+  if (f.intent === 'guard') {
+    f.guarding = true;
+    blog(f.name + ' guards.');
+    return endTurn();
+  }
+  const targets = b.crew.filter(c => c.alive);
+  const t = targets[Math.floor(Math.random() * targets.length)];
+  let dmg = damage(f.atk, t.def, f.intent === 'heavy' ? 1.6 : 1);
+  if (t.guarding) dmg = Math.ceil(dmg / 2);
+  if (capAbility('Vanguard', true)) dmg = Math.max(1, Math.round(dmg * 0.9));
+  t.hp = Math.max(0, t.hp - dmg);
+  blog(f.name + (f.intent === 'heavy' ? ' slams ' : ' hits ') + t.name + ' for ' + dmg + '.');
+  if (!t.hp) { t.alive = false; blog(t.name + ' is down.'); }
+  endTurn();
+}
+
+function endTurn() {
+  if (!b.foes.some(f => f.alive)) return win();
+  if (!b.crew.some(c => c.alive)) return lose();
+  b.idx++;
+  nextTurn();
+}
+
+const autoTarget = () => {
+  if (b.focus && b.focus.alive) return b.focus;
+  const living = b.foes.filter(f => f.alive);
+  return living.length === 1 ? living[0] : null;
+};
+
+function crewHit(f, t, mult, cost) {
+  f.en = Math.max(0, f.en - cost);
+  if (!cost) f.en = Math.min(f.maxEn, f.en + 1);
+  let dmg = damage(f.atk, t.def, mult);
+  if (b.focus === t) dmg = Math.round(dmg * 1.2);
+  if (capAbility('Gunner', true)) dmg = Math.round(dmg * 1.1);
+  if (t.guarding) dmg = Math.ceil(dmg / 2);
+  t.hp = Math.max(0, t.hp - dmg);
+  blog(f.name + ' hits ' + t.name + ' for ' + dmg + '.');
+  if (!t.hp) { t.alive = false; blog(t.name + ' is destroyed.'); }
+  endTurn();
+}
+
+function actAttack() {
+  if (!b || !b.active || b.active.side !== 'crew' || pending) return;
+  const t = autoTarget();
+  if (t) return crewHit(b.active, t, 1, 0);
+  pending = { kind: 'attack' };
+  renderBattle();
+}
+
+function actSkill(i) {
+  if (!b || !b.active || b.active.side !== 'crew' || pending) return;
+  const f = b.active, cost = i + 1;
+  if (f.en < cost) return;
+  if (f.role === 'Medic' && i === 0) {
+    const ally = b.crew.filter(c => c.alive).sort((x, y) => x.hp / x.maxHp - y.hp / y.maxHp)[0];
+    const amt = Math.round(f.atk * 2.5);
+    ally.hp = Math.min(ally.maxHp, ally.hp + amt);
+    f.en -= cost;
+    blog(f.name + ' uses ' + f.g.skills[i] + ': ' + ally.name + ' recovers ' + amt + ' HP.');
+    return endTurn();
+  }
+  const t = autoTarget();
+  if (t) return crewHit(f, t, SKILL_MULT[i], cost);
+  pending = { kind: 'skill', skill: i };
+  renderBattle();
+}
+
+function actGuard() {
+  if (!b || !b.active || b.active.side !== 'crew' || pending) return;
+  b.active.guarding = true;
+  blog(b.active.name + ' guards.');
+  endTurn();
+}
+
+function actCommand() {
+  if (!b || !b.active || b.active.side !== 'crew' || pending || b.cmdUsed) return;
+  pending = { kind: 'command' };
+  renderBattle();
+}
+
+function actFocus() {
+  if (!pending || pending.kind !== 'command') return;
+  pending = { kind: 'focus' };
+  renderBattle();
+}
+
+function actSwap() {
+  if (!pending || pending.kind !== 'command') return;
+  pending = { kind: 'swap' };
+  renderBattle();
+}
+
+function pickTarget(f) {
+  if (!pending || !f.alive) return;
+  const p = pending;
+  pending = null;
+  if (p.kind === 'attack') crewHit(b.active, f, 1, 0);
+  else if (p.kind === 'skill') crewHit(b.active, f, SKILL_MULT[p.skill], p.skill + 1);
+  else if (p.kind === 'focus') {
+    b.focus = f;
+    b.cmdUsed = true;
+    blog('Command: focus fire on ' + f.name + '. Team attacks follow and hit 20% harder this round.');
+    renderBattle();
+  }
+}
+
+function pickSwap(c) {
+  if (!pending || pending.kind !== 'swap' || !c.alive) return;
+  const i = b.crew.indexOf(c);
+  if (i > 0) {
+    [b.crew[0], b.crew[i]] = [b.crew[i], b.crew[0]];
+    b.cmdUsed = true;
+    blog('Command: ' + c.name + ' takes the main slot. ' + c.g.captain.split(':')[0] + ' is now active.');
+  }
+  pending = null;
+  renderBattle();
+}
+
+function win() {
+  const reward = 20 + b.foes.length * 15;
+  state.credits = (state.credits || 0) + reward;
+  b.over = 'victory';
+  b.log.push('Victory! Salvaged ' + reward + ' credits.');
+  finishBattle('Victory! +' + reward + ' credits');
+}
+
+function lose() {
+  b.over = 'defeat';
+  b.log.push('The crew is overwhelmed. They will limp home; nobody dies out here.');
+  finishBattle('Defeat. The crew is injured but alive.');
+}
+
+function flee() {
+  if (!b || b.over) return;
+  b.over = 'fled';
+  b.log.push('You order a retreat. (In the real loop this fails the mission and costs all expedition loot.)');
+  finishBattle('You fled.');
+}
+
+// Placeholder slice: everyone is patched up after the fight. The med bay and
+// per-area HP persistence will replace this.
+function finishBattle(headline) {
+  b.crew.forEach(c => { c.hp = c.maxHp; c.en = c.maxEn; c.alive = true; c.guarding = false; });
+  $('resText').textContent = headline;
+  $('result').hidden = false;
+  save(); update(); renderBattle();
+}
+
+function renderBattle() {
+  if (!b) return;
+  const needFoe = pending && (pending.kind === 'attack' || pending.kind === 'skill' || pending.kind === 'focus');
+  const needCrew = pending && pending.kind === 'swap';
+  $('foes').replaceChildren(...b.foes.map(f => {
+    const c = document.createElement('div');
+    c.className = 'fcard foe' + (!f.alive ? ' dead' : '') +
+      (b.active === f ? ' active' : '') + (needFoe && f.alive ? ' targetable' : '');
+    c.innerHTML = '<h3>' + f.name + '</h3>' +
+      '<div class="bar"><i style="width:' + Math.round(f.hp / f.maxHp * 100) + '%"></i></div>' +
+      '<div class="barlabel">HP ' + f.hp + '/' + f.maxHp + '</div>' +
+      '<div class="intent">' + (f.alive ? INTENT_TEXT[f.intent] : '') + '</div>';
+    if (needFoe) c.onclick = () => pickTarget(f);
+    return c;
+  }));
+  $('party').replaceChildren(...b.crew.map(c => {
+    const d = document.createElement('div');
+    d.className = 'fcard' + (!c.alive ? ' dead' : '') +
+      (b.active === c ? ' active' : '') + (needCrew && c.alive ? ' targetable' : '');
+    d.innerHTML = '<h3>' + c.name + '</h3>' +
+      '<div class="role">' + c.role + (b.crew[0] === c ? ' &middot; <span class="main">main slot</span>' : '') + '</div>' +
+      '<div class="bar"><i style="width:' + Math.round(c.hp / c.maxHp * 100) + '%"></i></div>' +
+      '<div class="barlabel">HP ' + c.hp + '/' + c.maxHp + '</div>' +
+      '<div class="bar en"><i style="width:' + Math.round(c.en / c.maxEn * 100) + '%"></i></div>' +
+      '<div class="barlabel">EN ' + c.en + '/' + c.maxEn + '</div>';
+    if (needCrew) d.onclick = () => pickSwap(c);
+    return d;
+  }));
+  $('blog').replaceChildren(...b.log.map(t => {
+    const p = document.createElement('div');
+    p.textContent = t;
+    return p;
+  }));
+  $('blog').scrollTop = $('blog').scrollHeight;
+
+  const f = b.active && b.active.side === 'crew' && b.active.alive && !b.over ? b.active : null;
+  const mine = f && !pending;
+  $('atk').disabled = !mine;
+  $('grd').disabled = !mine;
+  $('cmd').disabled = !mine;
+  for (let i = 0; i < 3; i++) {
+    const btn = $('sk' + i);
+    btn.textContent = f ? f.g.skills[i] + ' (' + (i + 1) + ' EN)' : 'Skill';
+    btn.disabled = !mine || f.en < i + 1;
+  }
+  $('cmds').hidden = !(pending && pending.kind === 'command');
+  $('cFocus').disabled = !b.foes.some(x => x.alive);
+  $('cSwap').disabled = b.crew.length < 2;
+  $('pnote').textContent =
+    pending && pending.kind === 'command' ? 'Captain command (one per round):' :
+    needFoe ? 'Choose a target.' :
+    needCrew ? 'Choose who takes the main slot.' :
+    f ? f.name + "'s turn." : '';
+  $('flee').disabled = !!b.over;
+}
+
+$('resOk').onclick = () => {
+  b = null; pending = null;
+  $('battle').hidden = true;
+  $('result').hidden = true;
+  renderRoster();
+};
+$('cFocus').onclick = actFocus;
+$('cSwap').onclick = actSwap;
+$('cCancel').onclick = () => { if (pending && pending.kind === 'command') { pending = null; renderBattle(); } };
 
 // ===== SAVING (stays in this browser) =====
 const db = new Promise((ok, no) => {
@@ -568,7 +946,7 @@ async function load() {
         g.outfit = 'suit';
         // Clear any waiting line left over from closing the page mid-picture.
         const before = g.chat.length;
-        g.chat = g.chat.filter(m => m.text !== 'Capturing the moment...');
+        g.chat = g.chat.filter(m => m.text !== 'Capturing the moment...' && m.text !== 'Redoing the picture...');
         if (g.chat.length < before) g.opened.pop();
       });
       if (state.shown.length) $('cards').replaceChildren(...state.shown.map(card));
@@ -584,6 +962,13 @@ $('say').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) say(); };
 $('leave').onclick = () => { $('chat').hidden = true; current = null; renderRoster(); };
 $('capture').onclick = moment;
 $('shot').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) moment(); };
+$('atk').onclick = actAttack;
+$('sk0').onclick = () => actSkill(0);
+$('sk1').onclick = () => actSkill(1);
+$('sk2').onclick = () => actSkill(2);
+$('grd').onclick = actGuard;
+$('cmd').onclick = actCommand;
+$('flee').onclick = flee;
 let armed = false;
 $('wipe').onclick = async () => {
   if (!armed) { armed = true; $('wipe').textContent = 'Tap again to erase everything'; return; }
@@ -596,6 +981,7 @@ $('wipe').onclick = async () => {
 };
 
 $('pull').onclick = pull;
+$('fight').onclick = startBattle;
 // Stand-in until rank missions exist.
 $('up').onclick = () => {
   state.rank++;
