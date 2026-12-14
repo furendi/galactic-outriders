@@ -1,0 +1,213 @@
+// ===== GALACTIC OUTRIDERS: LISTS PANEL =====
+textToImage = {import:text-to-image-plugin}
+aiText = {import:ai-text-plugin}
+
+// Added to the end of every sprite prompt
+animeStyle
+  ((guidanceScale:::30), art in the style of atey ghailan, painterly anime style at pixiv, art in the style of kantoku, in art style of redjuice/necömi/rella/tiv pixiv collab, your name anime art style, masterpiece digital painting, exquisite lighting and composition, inspired by wlop art style, 8k, sharp, very detailed, high resolution, illustration. Overall, it's an absolute world-class masterpiece painterly anime-inspired digital art. It's an aesthetically pleasing painterly anime-inspired digital artwork with impeccable attention to detail and impressive composition.)
+
+// Outfits. Add future clothing variants here (name | text used in the prompt)
+outfit
+  Flight suit | fullbody form-fitting skintight futuristic suit
+
+firstName
+  Nova
+  Lyra
+  Vesper
+  Astrid
+  Kaida
+  Seren
+  Juno
+  Talia
+  Ren
+  Mira
+  Zara
+  Sable
+  Iris
+  Noelle
+  Cass
+  Rhea
+
+age
+  24
+  25
+  26
+  27
+  28
+  29
+
+skinTone
+  pale
+  fair
+  light olive
+  tan
+  bronze
+  brown
+  deep brown
+
+// body type | matched bust and thigh options (keeps proportions sensible)
+bodyType
+  slender | a medium bust and slim thighs | a medium bust and shapely hips
+  muscular | a large bust and strong thighs | a large bust and wide hips
+  curvy | a large bust and thick thighs | a large bust and wide thighs
+  voluptuous | an oversized bust and thick thighs | an oversized bust and wide hips
+
+height
+  average height
+  tall
+  very tall
+
+hairColor
+  black
+  white
+  silver
+  platinum blonde
+  golden blonde
+  auburn
+  crimson
+  pink
+  violet
+  deep blue
+  teal
+  chestnut brown
+
+hairLength
+  short
+  shoulder-length
+  long
+  very long
+
+hairStyle
+  straight
+  wavy
+  curly
+  ponytail
+  twin tail
+  braided
+  side-swept
+  bob cut
+  messy
+
+eyeColor
+  blue
+  green
+  amber
+  violet
+  red
+  grey
+  hazel
+  golden
+
+detail
+  freckles
+  glasses
+  a small scar on her cheek
+  a beauty mark under her eye
+  a hair clip
+  a sleek earpiece
+
+suitColor
+  black
+  white
+  navy blue
+  crimson
+  emerald green
+  purple
+  silver
+  orange
+
+suitExtra
+  none ^3
+  glowing lines
+  circle patterns
+  angular accents
+  hexagon panels
+  racing stripes
+
+extraColor
+  cyan
+  gold
+  magenta
+  lime green
+  white
+  red
+  electric blue
+
+// archetype (used as the facial expression) | speech style
+archetype
+  cheerful | bubbly and upbeat
+  confident | bold and direct
+  shy | soft-spoken and hesitant
+  teasing | playful, loves to provoke
+  stoic | short and matter of fact
+  tsundere | sharp at first, secretly caring
+  gentle | warm and patient
+  mischievous | quick jokes and schemes
+
+trait
+  merciful
+  greedy
+  compassionate
+  hot-headed
+  loyal
+  curious
+  cautious
+  reckless
+  honest
+  ambitious
+
+like
+  honesty
+  danger
+  small talk
+  quiet nights
+  good food
+  old star charts
+  sparring
+  tinkering with machines
+  bold plans
+  kindness to strangers
+
+dislike
+  liars
+  cowardice
+  bragging
+  being rushed
+  cruelty
+  paperwork
+  wasted loot
+  being ignored
+  reckless orders
+  cold coffee
+
+// role | HP | Attack | Defense | Speed | Energy
+role
+  Vanguard | 130 | 14 | 18 | 8 | 3
+  Gunner | 90 | 22 | 9 | 13 | 3
+  Medic | 100 | 10 | 12 | 12 | 4
+  Tech | 95 | 15 | 11 | 14 | 4
+
+// role | weapon
+weapon
+  Vanguard | plasma shield and baton
+  Vanguard | gravity hammer
+  Gunner | twin pulse pistols
+  Gunner | long-range rail rifle
+  Medic | nanite injector
+  Medic | healing drone staff
+  Tech | hacking gauntlet
+  Tech | shock drone controller
+
+// role | skill one | skill two | skill three
+skills
+  Vanguard | Shield Wall | Taunting Strike | Ground Slam
+  Gunner | Piercing Shot | Suppressing Fire | Overcharge Round
+  Medic | Mending Pulse | Cleanse | Adrenaline Shot
+  Tech | System Hack | Stun Field | Weak Point Scan
+
+// role | captain ability (active in the main slot)
+captainAbility
+  Vanguard | Bulwark: the team takes 10% less damage
+  Gunner | Deadeye: the team deals 10% more damage
+  Medic | Triage: the team heals 5% HP after each battle
+  Tech | Overclock: the team starts each battle with 1 extra Energy

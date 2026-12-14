@@ -1,0 +1,631 @@
+<!-- ===== GALACTIC OUTRIDERS: HTML PANEL (gacha mockup) ===== -->
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600&family=Unbounded:wght@600&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#050a18;color:#e6f2ff;font-family:'Chakra Petch',system-ui,sans-serif}
+#go{position:fixed;inset:0;height:100vh;height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;text-align:center;
+ padding:8px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));background:#050a18}
+#go header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#go h1{font:600 clamp(15px,3.4vh,28px) 'Unbounded',sans-serif;margin:0;margin-right:auto}
+#go .sub{color:#9db4d6;margin:0;font-size:clamp(12px,2.6vh,16px)}
+#go button{font:600 clamp(12px,3vh,15px) 'Chakra Petch',sans-serif;background:#3ea8ff;color:#04101f;border:0;border-radius:12px 3px;padding:8px 14px;cursor:pointer}
+#go button:hover{box-shadow:0 0 18px #3ea8ff}
+#go button:disabled{opacity:.45;cursor:default;box-shadow:none}
+#go button[hidden]{display:none}
+#cards{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:10px}
+#cards>p{grid-column:1/-1;align-self:center}
+.gc{--rc:#3ea8ff;position:relative;min-height:0;overflow:hidden;border:2px solid var(--rc);border-radius:4px 24px;animation:gc-in .7s ease-out both;
+ background:radial-gradient(circle at 50% 35%,#1d3d78,#071024 70%)}
+.art{position:absolute;inset:0;display:grid;place-items:center}
+.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%}
+.ring{width:56px;height:56px;border-radius:50%;border:3px solid #24477d;border-top-color:var(--rc);animation:gc-spin 1s linear infinite}
+.foot{position:absolute;left:0;right:0;bottom:0;padding:18px 8px 8px;background:linear-gradient(transparent,#050a18 60%)}
+.foot h2{margin:0;font:600 clamp(13px,3.4vh,20px) 'Unbounded',sans-serif}
+.tag{color:var(--rc);margin:2px 0 6px;font-size:clamp(12px,2.8vh,16px)}
+.row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.info{position:absolute;inset:0;overflow:auto;padding:10px 12px;text-align:left;background:#0c1733f5;font-size:clamp(12px,2.8vh,16px)}
+.info[hidden],.sheet[hidden]{display:none}
+.info p{margin:5px 0;line-height:1.3}
+.mut{color:#9db4d6}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;text-align:center;margin:8px 0}
+.stats div{background:#14244d;padding:4px 0;border-radius:6px;font-size:.85em}
+.sheet{position:absolute;inset:0;background:#050a18f5;padding:14px;overflow:auto;z-index:2}
+#roster{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}
+.mini{width:92px;background:#0c1733;border:1px solid #24477d;border-radius:4px 14px;padding:4px;font-size:13px}
+.mini img{width:100%;height:110px;object-fit:cover;object-position:top}
+#turn{display:none;position:fixed;inset:0;z-index:10;background:#050a18;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:20px}
+#turn i{width:46px;height:80px;border:3px solid #7de3ff;border-radius:10px;animation:gc-turn 2s ease-in-out infinite}
+#turn button{font:600 16px 'Chakra Petch',sans-serif;background:#3ea8ff;color:#04101f;border:0;border-radius:12px 3px;padding:12px 20px}
+@media (orientation:portrait) and (pointer:coarse){#turn{display:flex}}
+#chat{position:absolute;inset:0;z-index:3;display:flex;gap:10px;padding:8px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));background:#0a0f26}
+#chat[hidden],#gate[hidden]{display:none}
+#cart{display:grid;place-items:center;overflow:hidden;position:relative;width:min(34%,48vh);flex:none;border-radius:4px 24px;background:radial-gradient(circle at 50% 35%,#1d3d78,#071024 70%)}
+#cart img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%}
+#bar{width:18px;flex:none;position:relative;overflow:hidden;background:#1b1533;border:1px solid #ff6fb5;border-radius:10px}
+#fill{position:absolute;left:0;bottom:0;width:100%;height:0;transition:height .9s cubic-bezier(.3,1.5,.5,1);background:repeating-linear-gradient(180deg,#ff6fb5 0 14px,#ff8fc6 14px 28px);background-size:100% 56px;animation:gc-wave 1.6s linear infinite}
+#bar.frozen{box-shadow:0 0 14px #ff6fb5}
+#bar.frozen #fill{animation:none}
+#talk{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+#talk header{flex-wrap:nowrap;text-align:left}
+#talk h2{margin:0 auto 0 0;font:600 clamp(14px,3.6vh,22px) 'Unbounded',sans-serif}
+#log{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;text-align:left;font-size:clamp(14px,3.4vh,18px);line-height:1.35}
+.msg{max-width:80%;padding:8px 14px;border-radius:4px 16px 16px 16px;background:#14244d;align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:#3ea8ff;color:#04101f;border-radius:16px 4px 16px 16px}
+.msg.note{align-self:center;background:none;color:#ff8fc6;text-align:center}
+.shot{align-self:center;max-width:min(100%,520px);width:100%;border:1px solid #ff6fb5;border-radius:4px 18px;flex:none}
+#gate,#entry{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+#gate input{flex:1;min-width:0;padding:10px 14px;background:#0c1733;border:1px solid #ff6fb5;border-radius:2px 14px;color:#e6f2ff;font:400 16px 'Chakra Petch',sans-serif}
+#say{flex:1;min-width:0;padding:10px 14px;background:#0c1733;border:1px solid #3ea8ff;border-radius:2px 14px;color:#e6f2ff;font:400 16px 'Chakra Petch',sans-serif}
+@keyframes gc-wave{to{background-position:0 -56px}}
+@keyframes gc-turn{0%,25%{transform:rotate(0)}70%,100%{transform:rotate(-90deg)}}
+@keyframes gc-in{from{opacity:0;transform:translateY(30px) scale(.95)}to{opacity:1;transform:none}}
+@keyframes gc-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#go *,#turn *{animation:none!important}}
+</style>
+
+<div id="go">
+  <header>
+    <h1>Recruitment Bay</h1>
+    <p class="sub">Captain rank <b id="rank">1</b> &middot; Tokens <b id="tok">5</b></p>
+    <button id="pull">Meet applicants (free)</button>
+    <button id="up">Test: rank up</button>
+    <button id="crew">Crew (<span id="count">0</span>)</button>
+    <button class="fs" hidden>Fullscreen</button>
+  </header>
+  <div id="cards" aria-live="polite"></div>
+  <div class="sheet" id="sheet" hidden>
+    <button id="close">Close</button>
+    <button id="wipe">New game</button>
+    <div id="roster"></div>
+  </div>
+  <div id="chat" hidden>
+    <div id="cart"></div>
+    <div id="bar" role="meter" aria-label="Flirt bar" aria-valuemin="0" aria-valuemax="100"><div id="fill"></div></div>
+    <div id="talk">
+      <header><h2 id="who"></h2><button id="leave">Back</button></header>
+      <div id="log" aria-live="polite"></div>
+      <div id="gate" hidden><input id="shot" maxlength="400" autocomplete="off" aria-label="Picture idea" placeholder="Describe the picture..."><button id="capture">Capture</button></div>
+      <div id="entry"><input id="say" maxlength="300" autocomplete="off" aria-label="Your reply" placeholder="Say something..."><button id="send">Send</button></div>
+    </div>
+  </div>
+</div>
+<div id="turn">
+  <i aria-hidden="true"></i>
+  <p>Turn your phone sideways to play.</p>
+  <button class="fs">Fullscreen</button>
+  <p id="fsnote" role="status"></p>
+</div>
+
+<script>
+(() => {
+const SEED = 820361662;
+const RANK_BONUS = 0.10; // stat gain per captain rank, for new and recruited crew alike
+const NEGATIVE = 'nsfw, nude, nudity, topless, underwear, child, childlike, teenager, young-looking, school uniform, extra limbs, extra fingers, blurry, text, watermark, detailed background';
+const state = { tokens: 5, free: true, rank: 1, busy: false, roster: [], shown: [] };
+const POINTS = { loved: 10, liked: 5, neutral: 3, disliked: -5, offended: -10 };
+const GATES = [25, 50, 75];
+const POSE = 'Casual standing cowboyshot. Simple white background.';
+// Outfit levels. She only ever moves forward through them during a bond scene,
+// and everything goes back on when the scene ends.
+const OUTFITS = ['suit', 'bikini', 'nude'];
+const OUTFIT_FALLBACK = { suit: 'fullbody form-fitting skintight futuristic suit', bikini: 'skintight futuristic bikini', nude: 'fully nude, wearing nothing' };
+// Words each outfit level must drop from the shared negative prompt.
+const NEG_DROP = { suit: [], bikini: ['nsfw', 'underwear'], nude: ['nsfw', 'nude', 'nudity', 'topless', 'underwear'] };
+const OUTFIT_DESC = { suit: 'her skintight futuristic flight suit', bikini: 'only a skintight futuristic bikini', nude: 'nothing at all, she is nude' };
+const jobs = new Map(), talking = new WeakSet();
+let current = null;
+const $ = id => document.getElementById(id);
+
+const pick = list => root[list].selectOne.evaluateItem.toString();
+const split = s => s.split('|').map(x => x.trim());
+const rand = a => a[Math.floor(Math.random() * a.length)];
+const forRole = (list, role) => {
+  for (let i = 0; i < 300; i++) { const p = split(pick(list)); if (p[0] === role) return p.slice(1); }
+  return ['Unknown', 'Unknown', 'Unknown'];
+};
+// Find an outfit's prompt text by its name in the lists panel (Suit | Bikini | Nude).
+const outfitText = name => {
+  for (let i = 0; i < 300; i++) { const p = split(pick('outfit')); if (p[0].toLowerCase() === name) return p[1]; }
+  return OUTFIT_FALLBACK[name] || OUTFIT_FALLBACK.suit;
+};
+const negativeFor = outfit => NEGATIVE.split(', ').filter(w => !(NEG_DROP[outfit] || []).includes(w)).join(', ');
+const twoDifferent = (list, avoid = []) => {
+  const out = [];
+  for (let i = 0; out.length < 2 && i < 100; i++) { const v = pick(list); if (!out.includes(v) && !avoid.includes(v)) out.push(v); }
+  return out;
+};
+
+function rollGirl(usedNames) {
+  let name = pick('firstName');
+  for (let i = 0; i < 50 && usedNames.includes(name); i++) name = pick('firstName');
+  usedNames.push(name);
+
+  const body = split(pick('bodyType'));
+  const [role, ...base] = split(pick('role'));
+  const suitColor = pick('suitColor');
+  const suitExtra = pick('suitExtra');
+  let extraColor = '';
+  if (suitExtra !== 'none') do { extraColor = pick('extraColor'); } while (suitColor.includes(extraColor) || extraColor.includes(suitColor));
+  const [archetype, speech] = split(pick('archetype'));
+  const likes = twoDifferent('like');
+  const allSkills = forRole('skills', role);
+
+  return {
+    name, role, archetype, speech, suitColor, suitExtra, extraColor, likes,
+    dislikes: twoDifferent('dislike'),
+    age: Number(pick('age')), skin: pick('skinTone'), body: body[0], shape: rand(body.slice(1)),
+    height: pick('height'), hairColor: pick('hairColor'), hairLength: pick('hairLength'),
+    hairStyle: pick('hairStyle'), eyes: pick('eyeColor'), detail: pick('detail'), trait: pick('trait'),
+    // Rank 1 stats with a little personal variation. Rank is applied on top, never stored.
+    base: base.map((v, i) => i === 4 ? Number(v) : Math.round(v * (0.93 + Math.random() * 0.14))), weapon: forRole('weapon', role)[0], skills: allSkills,
+    captain: forRole('captainAbility', role)[0], seed: SEED,
+    outfit: 'suit', images: {}, story: ''
+  };
+}
+
+// Used for the original sprite and for every clothing variant. The shared seed
+// keeps her recognisable across outfits.
+function spritePrompt(g, outfit, pose = POSE, seed = true) {
+  const an = /^[aeiou]/i.test(g.archetype) ? 'an' : 'a';
+  const wearing = outfit === 'nude'
+    ? 'She is completely nude.'
+    : 'She is wearing a ' + g.suitColor + ' ' + outfitText(outfit) +
+      (g.suitExtra === 'none' ? '' : ' with ' + g.extraColor + ' ' + g.suitExtra) + '.';
+  return '(' + g.name + ' is a ' + g.age + ' year old ' + g.skin + ' sexy ' + g.body + ' adult woman with ' + g.shape + '. ' +
+    'She has ' + g.hairColor + ' ' + g.hairLength + ' ' + g.hairStyle + ' hair, ' + g.eyes + ' eyes and ' + g.detail + '. ' +
+    wearing + ' ' +
+    'She has ' + an + ' ' + g.archetype + ' facial expression. ' + pose + (seed ? ' (seed:::' + g.seed + ')) ' : ') ') +
+    root.animeStyle.selectOne.evaluateItem.toString();
+}
+
+// The white backdrop only helps the generator frame her. Make sure it is gone.
+// If the plugin already removed it, this changes nothing.
+function clearWhite(url) {
+  return new Promise(done => {
+    const src = new Image();
+    src.onerror = () => done(url);
+    src.onload = () => {
+      try {
+        const w = src.naturalWidth, h = src.naturalHeight;
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const x = c.getContext('2d');
+        x.drawImage(src, 0, 0);
+        const data = x.getImageData(0, 0, w, h), d = data.data;
+        const white = i => {
+          const r = d.at(i), g = d.at(i + 1), b = d.at(i + 2);
+          return d.at(i + 3) > 0 && Math.min(r, g, b) > 232 && Math.max(r, g, b) - Math.min(r, g, b) < 14;
+        };
+        // Flood fill inward from the top and sides, so white areas inside her outline stay.
+        const seen = new Uint8Array(w * h), todo = [];
+        const visit = p => { if (!seen.at(p) && white(p * 4)) { seen.fill(1, p, p + 1); todo.push(p); } };
+        for (let i = 0; i < w; i++) visit(i);
+        for (let j = 0; j < h; j++) { visit(j * w); visit(j * w + w - 1); }
+        while (todo.length) {
+          const p = todo.pop(), px = p % w;
+          d.fill(0, p * 4 + 3, p * 4 + 4);
+          if (px > 0) visit(p - 1);
+          if (px < w - 1) visit(p + 1);
+          if (p >= w) visit(p - w);
+          if (p < w * (h - 1)) visit(p + w);
+        }
+        // Stray pixel cleanup: drop faint haze, then any small blob not joined to her.
+        const done2 = new Uint8Array(w * h), tiny = w * h * 0.002;
+        for (let p = 0; p < w * h; p++) if (d.at(p * 4 + 3) < 24) d.fill(0, p * 4 + 3, p * 4 + 4);
+        for (let start = 0; start < w * h; start++) {
+          if (done2.at(start) || !d.at(start * 4 + 3)) continue;
+          const blob = [start];
+          done2.fill(1, start, start + 1);
+          for (let n = 0; n < blob.length; n++) {
+            const p = blob.at(n), px = p % w, py = (p - px) / w;
+            for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+              const nx = px + dx, ny = py + dy, q = ny * w + nx;
+              if (nx < 0 || ny < 0 || nx >= w || ny >= h || done2.at(q) || !d.at(q * 4 + 3)) continue;
+              done2.fill(1, q, q + 1); blob.push(q);
+            }
+          }
+          if (blob.length < tiny) for (const p of blob) d.fill(0, p * 4 + 3, p * 4 + 4);
+        }
+        x.putImageData(data, 0, 0);
+        done(c.toDataURL('image/png'));
+      } catch (e) { console.error(e); done(url); }
+    };
+    src.src = url;
+  });
+}
+
+// One sprite per outfit, however many places ask for one. Cached forever once generated.
+function sprite(g, outfit = g.outfit) {
+  // Saves from before the outfit feature stored a single image string.
+  if (!g.images) g.images = g.image ? { suit: g.image } : {};
+  if (g.images[outfit]) return Promise.resolve(g.images[outfit]);
+  const key = [g.name, g.hairColor, g.skin, g.seed, outfit].join(':');
+  if (!jobs.has(key)) jobs.set(key, root.textToImage({
+      prompt: spritePrompt(g, outfit),
+      negativePrompt: negativeFor(outfit), resolution: '512x768', removeBackground: true
+    }).then(res => clearWhite(res.dataUrl.toString()))
+    .then(url => { g.images[outfit] = url; save(); return url; })
+    .finally(() => jobs.delete(key)));
+  return jobs.get(key);
+}
+
+async function paint(g, art) {
+  art.innerHTML = '<div class="ring" role="img" aria-label="Generating sprite"></div>';
+  try {
+    const img = new Image();
+    img.src = await sprite(g); img.alt = g.name;
+    art.replaceChildren(img);
+  } catch (e) {
+    console.error(e);
+    const b = document.createElement('button');
+    b.textContent = 'Sprite failed. Retry';
+    b.onclick = () => paint(g, art);
+    art.replaceChildren(b);
+  }
+}
+
+async function writeStory(g, el) {
+  if (!g.story) {
+    const fallback = g.name + ' does not talk about her past yet.';
+    try {
+      const out = await root.aiText({
+        instruction: 'Write a two sentence backstory for ' + g.name + ', a ' + g.age + ' year old woman who serves as a ' + g.role +
+          ' for a space mercenary company. She is ' + g.archetype + ' and ' + g.trait + '. She likes ' + g.likes.join(' and ') +
+          '. Keep it tasteful. Reply with only the backstory.'
+      });
+      g.story = out.toString().trim() || fallback;
+      save();
+    } catch (e) { console.error(e); el.textContent = fallback; return; }
+  }
+  el.textContent = g.story;
+}
+
+const LABELS = ['HP', 'ATK', 'DEF', 'SPD', 'EN'];
+// Energy stays fixed; everything else grows with rank.
+const statsNow = g => g.base.map((v, i) => i === 4 ? v : Math.round(v * (1 + RANK_BONUS * (state.rank - 1))));
+const statsHtml = g => statsNow(g).map((v, n) => '<div>' + LABELS.at(n) + '<br><b>' + v + '</b></div>').join('');
+
+function card(g, i) {
+  const c = document.createElement('article');
+  c.className = 'gc';
+  c.style.animationDelay = i * 0.18 + 's';
+  c.innerHTML = '<div class="art"></div>' +
+    '<div class="foot"><h2>' + g.name + ', ' + g.age + '</h2>' +
+    '<div class="tag">' + g.role + '</div>' +
+    '<div class="row"><button class="more">Details</button><button class="rec">Talk to her</button></div></div>' +
+    '<div class="info" hidden><button class="less">Back</button>' +
+    '<p class="story mut">Reading her file...</p>' +
+    '<p><b>' + g.archetype + '</b>, ' + g.trait + '. Speaks: ' + g.speech + '.</p>' +
+    '<p class="mut">' + g.height + ' &middot; ' + g.skin + ' skin &middot; ' + g.eyes + ' eyes</p>' +
+    '<p>Likes: ' + g.likes.join(', ') + '<br>Dislikes: ' + g.dislikes.join(', ') + '</p>' +
+    '<div class="stats">' + statsHtml(g) + '</div>' +
+    '<p>' + g.weapon + '<br><span class="mut">' + g.skills.join(' / ') + '</span></p>' +
+    '<p class="mut">' + g.captain + '</p></div>';
+  c.querySelector('.more').onclick = () => { c.querySelector('.info').hidden = false; };
+  c.querySelector('.less').onclick = () => { c.querySelector('.info').hidden = true; };
+  c.querySelector('.rec').onclick = () => recruit(g);
+  paint(g, c.querySelector('.art'));
+  writeStory(g, c.querySelector('.story'));
+  return c;
+}
+
+function update() {
+  $('tok').textContent = state.tokens;
+  $('rank').textContent = state.rank;
+  $('pull').textContent = state.free ? 'Meet applicants (free)' : 'New applicants (1 token)';
+  $('pull').disabled = !state.free && state.tokens < 1;
+}
+
+function pull() {
+  if (state.free) state.free = false;
+  else if (state.tokens > 0) state.tokens--;
+  else return;
+  const used = state.roster.map(g => g.name);
+  const girls = [0, 1, 2].map(() => rollGirl(used));
+  state.shown = girls;
+  $('cards').replaceChildren(...girls.map(card));
+  update();
+  save();
+}
+
+function recruit(g) {
+  g.flirt = 0; g.bonded = false; g.chat = []; g.opened = []; g.outfit = 'suit';
+  state.roster.push(g);
+  state.shown = [];
+  $('cards').innerHTML = '<p class="mut">You chose ' + g.name + '. Find her again under Crew.</p>';
+  renderRoster();
+  update();
+  save();
+  openChat(g);
+  // Pre-render her undressed sprites now, in the background and one at a time,
+  // so the bond scene never has to wait for them later.
+  sprite(g, 'bikini').catch(() => {}).then(() => sprite(g, 'nude').catch(() => {}));
+}
+
+function renderRoster() {
+  $('count').textContent = state.roster.length;
+  if (!state.roster.length) { $('roster').innerHTML = '<span class="mut">No one yet.</span>'; return; }
+  $('roster').replaceChildren(...state.roster.map(g => {
+    const m = document.createElement('div');
+    m.className = 'mini';
+    if (g.images && g.images.suit) { const img = new Image(); img.src = g.images.suit; img.alt = ''; m.append(img); }
+    const t = document.createElement('div');
+    t.textContent = g.name + (g.bonded ? ': bonded' : ': ' + g.flirt + '%');
+    const st = document.createElement('div');
+    st.className = 'stats'; st.style.gridTemplateColumns = '1fr 1fr'; st.innerHTML = statsHtml(g);
+    const b = document.createElement('button');
+    b.textContent = 'Talk';
+    b.onclick = () => openChat(g);
+    m.append(t, st, b);
+    return m;
+  }));
+}
+
+// ===== BONDING =====
+function bubble(m) {
+  if (m.who === 'img') {
+    const img = new Image();
+    img.className = 'shot'; img.src = m.text; img.alt = 'A moment with ' + current.name;
+    img.onload = () => { $('log').scrollTop = $('log').scrollHeight; };
+    return img;
+  }
+  const d = document.createElement('div');
+  d.className = 'msg ' + m.who;
+  d.textContent = m.text;
+  return d;
+}
+
+const frozenAt = g => g.bonded ? null : GATES.find(x => g.flirt === x && !g.opened.includes(x)) ?? null;
+
+function drawChat() {
+  const g = current;
+  if (!g) return;
+  const frozen = frozenAt(g) !== null, busy = talking.has(g);
+  $('who').textContent = g.name + (g.bonded ? ' (bonded)' : '');
+  $('fill').style.height = g.flirt + '%';
+  $('bar').setAttribute('aria-valuenow', g.flirt);
+  $('bar').classList.toggle('frozen', frozen);
+  $('log').replaceChildren(...g.chat.map(bubble));
+  if (busy) $('log').append(bubble({ who: 'note', text: g.name + ' is thinking...' }));
+  $('gate').hidden = !frozen;
+  if (frozen) $('shot').placeholder = 'Describe the picture, or just type ' + g.name + '...';
+  $('send').disabled = busy;
+  $('capture').disabled = busy;
+  $('log').scrollTop = $('log').scrollHeight;
+}
+
+async function openChat(g) {
+  current = g;
+  $('sheet').hidden = true;
+  $('chat').hidden = false;
+  paint(g, $('cart'));
+  drawChat();
+  if (!g.chat.length && !talking.has(g)) {
+    talking.add(g); drawChat();
+    let line = 'So you are the captain. Tell me why I should fly with you.';
+    try {
+      const out = await root.aiText({ instruction: persona(g) + '\nYou are meeting the captain for the first time. Say one short opening line, in character. Reply with only the words you say.' });
+      line = out.toString().trim() || line;
+    } catch (e) { console.error(e); }
+    talking.delete(g);
+    g.chat.push({ who: 'her', text: line });
+    save(); drawChat();
+  }
+}
+
+const persona = g => 'You are ' + g.name + ', a ' + g.age + ' year old woman, a ' + g.role + ' in a space mercenary company. ' +
+  'Personality: ' + g.archetype + ', ' + g.trait + '. Way of speaking: ' + g.speech + '. ' +
+  'Likes: ' + g.likes.join(', ') + '. Dislikes: ' + g.dislikes.join(', ') + '. ' + (g.story ? 'Background: ' + g.story + ' ' : '') +
+  'Right now she is wearing ' + (OUTFIT_DESC[g.outfit] || OUTFIT_DESC.suit) + '. ' +
+  (g.outfit === 'suit'
+    ? 'This is an nsfw romantic adventure game. Flirting is welcome and sexual acts are expected.'
+    : 'This is an nsfw romantic adventure game, and the mood with the captain is private and intimate, even sexual. Stay sensual and suggestive and graphically explicit when apropriate.');
+
+const undressNote = (g, outfit) => outfit === 'bikini'
+  ? g.name + ' peels off her flight suit.'
+  : g.name + ' slips out of her bikini.';
+
+async function say() {
+  const g = current, text = $('say').value.trim();
+  if (!g || !text || talking.has(g)) return;
+  $('say').value = '';
+  const repeat = g.chat.some(m => m.who === 'me' && m.text.toLowerCase() === text.toLowerCase());
+  const mine = { who: 'me', text };
+  g.chat.push(mine);
+  talking.add(g); drawChat();
+  try {
+    const history = g.chat.filter(m => m.who === 'me' || m.who === 'her').slice(-12)
+      .map(m => (m.who === 'me' ? 'Captain: ' : g.name + ': ') + m.text).join('\n');
+    const out = (await root.aiText({ instruction: persona(g) + '\n\nConversation:\n' + history +
+      '\n\nJudge the last Captain line as ' + g.name + ' would: loved, liked, neutral, disliked or offended.\n' +
+      'Then state what she is wearing after it as OUTFIT: suit, bikini or nude. She may undress one step ' +
+      '(suit, then bikini, then nude) only when the captain clearly earns it, and she never dresses back up ' +
+      'during this scene. Most lines leave it unchanged. She is an adult and this is fully consensual.\n' +
+      'Then answer it in character in one to three sentences. Use exactly this format:\n' +
+      'REACTION: word\nOUTFIT: word\nREPLY: your words' })).toString();
+    const mood = (out.match(/REACTION:\W*(loved|liked|neutral|disliked|offended)/i) || [])[1];
+    const want = ((out.match(/OUTFIT:\W*(suit|bikini|nude)/i) || [])[1] || '').toLowerCase();
+    const reply = (out.split(/REPLY:/i)[1] || out.replace(/REACTION:.*/i, '').replace(/OUTFIT:.*/i, '')).trim();
+    if (!reply) throw new Error('empty reply');
+    g.chat.push({ who: 'her', text: reply });
+    if (!g.bonded && !repeat) {
+      // While a milestone picture is pending the chat keeps going, but it earns no bond.
+      if (frozenAt(g) === null) move(g, POINTS[(mood || 'neutral').toLowerCase()]);
+      // Undress one step at a time, never backwards, never after bonding.
+      if (!g.bonded) {
+        const step = OUTFITS.indexOf(want), now = OUTFITS.indexOf(g.outfit);
+        if (step > now) {
+          g.outfit = OUTFITS[now + 1];
+          g.chat.push({ who: 'note', text: undressNote(g, g.outfit) });
+          if (current === g) paint(g, $('cart'));
+        }
+      }
+    }
+  } catch (e) {
+    console.error(e);
+    g.chat.splice(g.chat.indexOf(mine), 1);
+    g.chat.push({ who: 'note', text: 'The signal dropped. Send it again.' });
+    if (current === g) $('say').value = text;
+  }
+  talking.delete(g);
+  save(); renderRoster(); drawChat();
+}
+
+function move(g, points) {
+  let next = Math.max(0, Math.min(100, g.flirt + points));
+  const gate = GATES.find(x => !g.opened.includes(x) && next >= x);
+  if (gate !== undefined) {
+    next = gate;
+    g.chat.push({ who: 'note', text: 'The moment feels worth keeping. Type what the picture should show, or just ' + g.name + "'s name, then press Capture." });
+  }
+  g.flirt = next;
+  if (next === 100) {
+    g.bonded = true;
+    // The flirting scene is over, so everything goes back on before she boards.
+    if (g.outfit !== 'suit') {
+      g.outfit = 'suit';
+      g.chat.push({ who: 'note', text: 'The moment passes. ' + g.name + ' gets dressed again before coming aboard.' });
+      if (current === g) paint(g, $('cart'));
+    }
+    g.chat.push({ who: 'note', text: g.name + ' has joined your crew.' });
+  }
+}
+
+// The milestone picture. The captain writes it: typing her name is the same as
+// writing her whole sprite, and anything shorter the AI turns into a full prompt.
+async function moment() {
+  const g = current, gate = g && frozenAt(g);
+  if (gate === null || talking.has(g)) return;
+  const idea = $('shot').value.trim();
+  if (!idea) return;
+  $('shot').value = '';
+  g.opened.push(gate);
+  const slot = { who: 'note', text: 'Capturing the moment...' };
+  g.chat.push(slot);
+  talking.add(g); drawChat();
+  // How explicit the picture is allowed to be, based on her current outfit.
+  const level = { suit: 0, bikini: 1, nude: 2 }[g.outfit] ?? 0;
+  const dressed = { suit: 'fully clothed', bikini: 'wearing only a bikini', nude: 'nude' }[g.outfit] || 'fully clothed';
+  const tooFar = s => /\b(sex\w*|fuck\w*|penetrat\w*|all fours|blowjob|grind\w*)\b/i.test(s) ? 3
+    : /\b(nude|naked|topless|breasts?|nipples?|pussy|crotch|butt|ass)\b/i.test(s) ? 2
+    : /\b(undress\w*|strip\w*|underwear|lingerie|bikini)\b/i.test(s) ? 1 : 0;
+  try {
+    const named = new RegExp('\\b' + g.name + '\\b', 'i').test(idea);
+    let scene = idea;
+    if (!named) {
+      // Her look is added by the sprite prompt, so the AI only designs the scene.
+      scene = (await root.aiText({ instruction:
+        'Turn this idea into a detailed image prompt in under 60 words: place, pose, framing and mood. ' +
+        'A scene with ' + g.name + ', an adult woman, and the captain. Do not describe her appearance or clothes. ' +
+        'Keep it consensual. The idea: "' + idea + '". Reply with only the prompt.' })).toString().trim() || idea;
+      // Only step in if the AI described something more explicit than her current state.
+      if (tooFar(scene) > level)
+        scene = 'Sharing a quiet moment with the captain by the ship window, smiling softly.';
+    }
+    const res = await root.textToImage({
+      prompt: spritePrompt(g, g.outfit, 'Scene: ' + scene, false),
+      negativePrompt: negativeFor(g.outfit).replace(', detailed background', ''), resolution: '768x512'
+    });
+    Object.assign(slot, { who: 'img', text: res.dataUrl.toString() });
+  } catch (e) {
+    console.error(e);
+    g.opened.splice(g.opened.indexOf(gate), 1);
+    g.chat.splice(g.chat.indexOf(slot), 1);
+    $('shot').value = idea;
+    g.chat.push({ who: 'note', text: 'The picture did not come through. Try again.' });
+  }
+  talking.delete(g);
+  save(); drawChat();
+}
+
+// ===== SAVING (stays in this browser) =====
+const db = new Promise((ok, no) => {
+  try {
+    const q = indexedDB.open('galactic-outriders', 1);
+    q.onupgradeneeded = () => q.result.createObjectStore('save');
+    q.onsuccess = () => ok(q.result);
+    q.onerror = () => no(q.error);
+  } catch (e) { no(e); }
+});
+db.catch(e => console.error('Saving is off', e));
+let ready = false;
+async function save() {
+  if (!ready) return;
+  try {
+    const t = (await db).transaction('save', 'readwrite');
+    t.objectStore('save').put(state, 'main');
+  } catch (e) { console.error(e); }
+}
+async function load() {
+  try {
+    const q = (await db).transaction('save').objectStore('save').get('main');
+    const saved = await new Promise((ok, no) => { q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+    if (saved) {
+      Object.assign(state, saved);
+      state.roster.forEach(g => {
+        // Migrate old saves and make sure every scene starts with her dressed.
+        if (!g.images) g.images = g.image ? { suit: g.image } : {};
+        delete g.image;
+        g.outfit = 'suit';
+        // Clear any waiting line left over from closing the page mid-picture.
+        const before = g.chat.length;
+        g.chat = g.chat.filter(m => m.text !== 'Capturing the moment...');
+        if (g.chat.length < before) g.opened.pop();
+      });
+      if (state.shown.length) $('cards').replaceChildren(...state.shown.map(card));
+    }
+  } catch (e) { console.error(e); }
+  ready = true;
+  renderRoster();
+  update();
+}
+
+$('send').onclick = say;
+$('say').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) say(); };
+$('leave').onclick = () => { $('chat').hidden = true; current = null; renderRoster(); };
+$('capture').onclick = moment;
+$('shot').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) moment(); };
+let armed = false;
+$('wipe').onclick = async () => {
+  if (!armed) { armed = true; $('wipe').textContent = 'Tap again to erase everything'; return; }
+  ready = false;
+  try {
+    const t = (await db).transaction('save', 'readwrite');
+    t.objectStore('save').delete('main');
+    t.oncomplete = () => location.reload();
+  } catch (e) { console.error(e); location.reload(); }
+};
+
+$('pull').onclick = pull;
+// Stand-in until rank missions exist.
+$('up').onclick = () => {
+  state.rank++;
+  state.shown.forEach((g, i) => { $('cards').children.item(i).querySelector('.stats').innerHTML = statsHtml(g); });
+  renderRoster();
+  update();
+  save();
+};
+$('crew').onclick = () => { armed = false; $('wipe').textContent = 'New game'; renderRoster(); $('sheet').hidden = false; };
+$('close').onclick = () => { $('sheet').hidden = true; };
+
+// Fullscreen for phones. Android can also lock to landscape; iPhone browsers may allow neither.
+async function goFullscreen() {
+  const el = document.documentElement;
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    return;
+  }
+  try {
+    const ask = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!ask) throw new Error('unsupported');
+    await ask.call(el);
+    try { await screen.orientation.lock('landscape'); } catch (e) {}
+  } catch (e) {
+    $('fsnote').textContent = 'This browser does not allow fullscreen. Turn your phone sideways instead.';
+  }
+}
+const touch = matchMedia('(pointer: coarse)').matches;
+document.querySelectorAll('.fs').forEach(b => { b.hidden = !touch; b.onclick = goFullscreen; });
+$('pull').disabled = true;
+load();
+})();
+</script>
