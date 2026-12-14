@@ -91,6 +91,103 @@ html,body{margin:0;height:100%;overflow:hidden;background:#050a18;color:#e6f2ff;
 #result[hidden]{display:none}
 #result p{margin:0;font:600 clamp(16px,4vh,26px) 'Unbounded',sans-serif}
 #result button{font:600 16px 'Chakra Petch',sans-serif;background:#3ea8ff;color:#04101f;border:0;border-radius:12px 3px;padding:12px 20px;cursor:pointer}
+/* ===== WARP SCENE (cockpit travel between areas) ===== */
+#wp{position:fixed;inset:0;z-index:7}
+.wp,.wp *{box-sizing:border-box}
+.wp{--cy:#7de3ff;--bl:#3ea8ff;--gold:#ffd27a;--mute:#9db4d6;--edge:#24477d;--glow:0;
+ position:relative;width:100%;height:100%;overflow:hidden;container-type:size;isolation:isolate;
+ background:#02050f;color:#e6f2ff;font-family:'Chakra Petch',system-ui,sans-serif}
+.wp[hidden]{display:none}
+.wp-in{position:absolute;inset:0;--wt:7cqh;--wh:52cqh;--dh:45cqh;--ph:50cqh;--pb:9cqh;--rh:11cqh;--wx:5cqw}
+@container (aspect-ratio > 1.2){.wp-in{--wt:4cqh;--wh:58cqh;--dh:42cqh;--ph:72cqh;--pb:8cqh;--rh:10cqh;--wx:9cqw}}
+.wp.wp-fast .wp-in{animation:wp-rumble .08s linear infinite}
+.wp-ceil{position:absolute;left:0;right:0;top:0;height:calc(var(--wt) + 2cqh);background:linear-gradient(#0b1836,#050a18);border-bottom:1px solid #1a335f}
+.wp-ceil::after{content:"";position:absolute;left:14%;right:14%;top:34%;height:4px;background:repeating-linear-gradient(90deg,var(--bl) 0 6px,transparent 6px 14px);opacity:.7;animation:wp-blink 2.4s steps(2) infinite}
+.wp-pil{position:absolute;top:0;bottom:0;width:calc(var(--wx) + 2px);background:linear-gradient(90deg,#02050f,#0c1c3d)}
+.wp-pil.l{left:0}.wp-pil.r{right:0;transform:scaleX(-1)}
+.wp-pil::after{content:"";position:absolute;left:35%;top:30cqh;width:3px;height:18cqh;background:repeating-linear-gradient(var(--cy) 0 6px,transparent 6px 14px);opacity:.55;animation:wp-blink 1.8s steps(2) infinite}
+.wp-win{position:absolute;left:var(--wx);right:var(--wx);top:var(--wt);height:var(--wh);--b:max(5px,1.4cqmin);
+ background:linear-gradient(#3a5c99,#16294f 40%,#0b1733);
+ clip-path:polygon(0 16%,11% 0,89% 0,100% 16%,100% 100%,0 100%)}
+.wp-glass{position:absolute;inset:0;overflow:hidden;background:#02050f;
+ clip-path:polygon(var(--b) calc(16% + var(--b)),calc(11% + var(--b)) var(--b),calc(89% - var(--b)) var(--b),calc(100% - var(--b)) calc(16% + var(--b)),calc(100% - var(--b)) 100%,var(--b) 100%)}
+.wp-cv{position:absolute;inset:0;width:100%;height:100%}
+.wp-core{position:absolute;inset:0;mix-blend-mode:screen;
+ background:radial-gradient(ellipse 42% 46% at 50% 46%,rgba(125,227,255,calc(var(--glow)*.5)),rgba(62,168,255,calc(var(--glow)*.16)) 48%,transparent 72%)}
+.wp-sheen{position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(112deg,transparent 38%,rgba(230,242,255,.09) 45%,transparent 52%),radial-gradient(120% 100% at 50% 40%,transparent 55%,rgba(2,5,15,.85))}
+.wp-strut{position:absolute;top:0;bottom:0;width:calc(var(--b)*1.6);background:linear-gradient(90deg,#0b1733,#2a4a82 50%,#0b1733)}
+.wp-strut.s1{left:31%;transform:skewX(-9deg)}.wp-strut.s2{right:31%;transform:skewX(9deg)}
+.wp-flash{position:absolute;inset:0;background:#e6f2ff;opacity:0;pointer-events:none}
+.wp-flash.go{animation:wp-flash .7s ease-out}
+.wp-hud{position:absolute;left:0;right:0;top:15%;text-align:center;pointer-events:none;text-shadow:0 0 14px #050a18,0 0 3px #050a18}
+.wp-hud h1{margin:0;font:600 clamp(20px,5.6cqmin,34px) 'Unbounded',sans-serif;letter-spacing:.02em}
+.wp-hud p{margin:.5em 0 0;font-size:clamp(14px,3.6cqmin,20px);color:var(--mute)}
+@container (aspect-ratio > 1.2){.wp-hud{text-align:left;left:7%;right:auto}}
+.wp-dash{position:absolute;left:0;right:0;bottom:0;height:var(--dh);background:#2f5aa0;
+ clip-path:polygon(0 18%,20% 5%,80% 5%,100% 18%,100% 100%,0 100%)}
+.wp-dash::before{content:"";position:absolute;inset:3px 0 0 0;background:linear-gradient(#10244f,#060d22);
+ clip-path:polygon(0 18%,20% 5%,80% 5%,100% 18%,100% 100%,0 100%)}
+.wp-hs{position:absolute;bottom:34%;width:26%;height:32%;border:1px solid #2d6fb5;
+ background:repeating-linear-gradient(0deg,rgba(125,227,255,.2) 0 2px,transparent 2px 5px),linear-gradient(#0e3a66,#082244);
+ transform:perspective(260px) rotateX(38deg)}
+.wp-hs.a{left:7%}.wp-hs.b{right:7%}
+.wp-hs::after{content:"";position:absolute;left:12%;right:12%;bottom:12%;height:34%;transform-origin:bottom;
+ background:repeating-linear-gradient(90deg,var(--cy) 0 4px,transparent 4px 9px);animation:wp-eq .5s ease-in-out infinite alternate}
+.wp-hs.b::after{animation-delay:-.25s}
+.wp-pilot{position:absolute;left:50%;bottom:var(--pb);height:var(--ph);transform:translateX(-50%);animation:wp-breathe 5s ease-in-out infinite}
+.wp-ph,.wp-img{display:block;height:100%;width:auto;max-width:92cqw;object-fit:contain;object-position:50% 100%}
+.wp-img{filter:brightness(var(--dim,.78)) saturate(1.1) drop-shadow(0 -1px 0 rgba(125,227,255,.8)) drop-shadow(0 0 16px rgba(62,168,255,.5))}
+.wp-pilot.has-img::after{content:"";position:absolute;inset:0;mix-blend-mode:screen;opacity:.35;pointer-events:none;
+ background:linear-gradient(to bottom,var(--cy),transparent 55%);
+ -webkit-mask:var(--spr) 50% 100%/contain no-repeat;mask:var(--spr) 50% 100%/contain no-repeat}
+.wp .off{display:none!important}
+.wp-tail{transform-origin:150px 100px;animation:wp-sway 3.2s ease-in-out infinite}
+.wp-rail{position:absolute;left:0;right:0;bottom:0;height:var(--rh);display:flex;align-items:center;gap:3cqw;padding:0 4cqw;
+ background:linear-gradient(#0c1c3d,#050a18);border-top:2px solid var(--edge);border-radius:4px 28px 0 0;font-size:clamp(11px,2.2cqmin,16px)}
+.wp-rad{flex:none;width:calc(var(--rh)*.78);aspect-ratio:1}
+.wp-sweep{transform-origin:150px 150px;animation:wp-spin 4s linear infinite}
+.wp-blip{animation:wp-blink 1.4s ease-in-out infinite}
+.wp-rt{flex:1;position:relative;display:flex;align-items:center;justify-content:space-between;--pr:0%}
+.wp-rt::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;transform:translateY(-50%);background:linear-gradient(90deg,var(--bl) var(--pr),var(--edge) 0)}
+.wp-rt i{position:relative;width:1.1em;height:1.1em;border-radius:50%;background:#050a18;border:2px solid var(--bl)}
+.wp-rt i.d{background:var(--bl)}
+.wp-rt i.c{width:1.6em;height:1.6em;background:var(--cy);border-color:var(--cy);animation:wp-hop 1.2s ease-in-out infinite}
+.wp-rt i.f{border-radius:0;transform:rotate(45deg);border-color:var(--gold)}
+.wp-rt i.f.c{background:var(--gold)}
+.wp-spd{position:relative;flex:none;width:calc(var(--rh)*.78);aspect-ratio:1;border-radius:50%;display:grid;place-content:center;text-align:center;
+ background:conic-gradient(from 225deg,var(--cy) calc(var(--glow)*270deg),#16294f 0 270deg,transparent 0)}
+.wp-spd::before{content:"";position:absolute;inset:9%;border-radius:50%;background:#071024}
+.wp-spd b,.wp-spd small{position:relative;line-height:1.1}
+.wp-spd b{font:600 1.2em 'Unbounded',sans-serif}.wp-spd small{color:var(--mute)}
+@keyframes wp-blink{50%{opacity:.2}}
+@keyframes wp-hop{50%{opacity:.4}}
+@keyframes wp-spin{to{transform:rotate(360deg)}}
+@keyframes wp-flash{0%{opacity:.85}100%{opacity:0}}
+@keyframes wp-rumble{25%{transform:translate(1px,-1px)}75%{transform:translate(-1px,1px)}}
+@keyframes wp-eq{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+@keyframes wp-sway{50%{transform:rotate(7deg)}}
+@keyframes wp-breathe{50%{transform:translateX(-50%) translateY(-3px)}}
+/* ===== EXPEDITION: COCKPIT + AREA SCREENS ===== */
+#cockpit,#area{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;gap:10px;padding:12px max(10px,env(safe-area-inset-right)) 12px max(10px,env(safe-area-inset-left));background:#050a18;overflow:auto;text-align:left}
+#cockpit[hidden],#area[hidden]{display:none}
+#cockpit header,#area header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#cockpit h2,#area h2{margin:0;font:600 clamp(15px,3.4vh,24px) 'Unbounded',sans-serif}
+#ckSub{flex:1;margin:0}
+#area header span{flex:1}
+#cockpit>header button,#area>header button,#arOpts button{font:600 14px 'Chakra Petch',sans-serif;background:#0c1c3d;color:#e6f2ff;border:2px solid #24477d;border-radius:4px 18px;padding:9px 16px;cursor:pointer}
+#arOpts button:hover,#cockpit>header button:hover,#area>header button:hover{border-color:#7de3ff}
+#arAbandon{border-color:#ff6fb5;color:#ff8fc6}
+.mcard{background:#0c1c3d;border:2px solid #24477d;border-radius:4px 18px;padding:12px 16px;max-width:640px}
+.mcard h3{margin:0 0 4px;font:600 clamp(15px,3vh,20px) 'Unbounded',sans-serif}
+.mcard p{margin:4px 0}
+.mcard button{font:600 14px 'Chakra Petch',sans-serif;background:#3ea8ff;color:#04101f;border:0;border-radius:12px 3px;padding:8px 16px;cursor:pointer;margin-top:6px}
+#arOpts{display:flex;flex-direction:column;gap:8px;max-width:640px}
+#arOpts button{display:flex;justify-content:space-between;gap:12px;align-items:baseline;text-align:left;flex-wrap:wrap}
+#arOpts b{font:600 clamp(13px,3vh,16px) 'Chakra Petch',sans-serif}
+#arLog{color:#ffd27a;font-size:clamp(13px,3vh,16px);line-height:1.4;max-width:640px}
+#arLoot{margin:0;color:#ffd27a;font-size:clamp(12px,2.8vh,15px)}
+#arDesc{margin:0;max-width:640px;font-size:clamp(13px,3vh,16px);line-height:1.4}
 @keyframes gc-wave{to{background-position:0 -56px}}
 @keyframes gc-turn{0%,25%{transform:rotate(0)}70%,100%{transform:rotate(-90deg)}}
 @keyframes gc-in{from{opacity:0;transform:translateY(30px) scale(.95)}to{opacity:1;transform:none}}
@@ -105,6 +202,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#050a18;color:#e6f2ff;
     <button id="pull">Meet applicants (free)</button>
     <button id="up">Test: rank up</button>
     <button id="fight">Test: battle</button>
+    <button id="exp">Test: expedition</button>
     <button id="crew">Crew (<span id="count">0</span>)</button>
     <button class="fs" hidden>Fullscreen</button>
   </header>
@@ -144,6 +242,53 @@ html,body{margin:0;height:100%;overflow:hidden;background:#050a18;color:#e6f2ff;
       <button id="cmd">Command</button>
     </div>
     <div id="result" hidden><p id="resText"></p><button id="resOk">Continue</button></div>
+  </div>
+  <div id="cockpit" hidden>
+    <header><h2>Cockpit</h2><p id="ckSub" class="mut">Pick an expedition.</p><button id="ckBack">Back</button></header>
+    <div id="missions"></div>
+  </div>
+  <div id="area" hidden>
+    <header><h2 id="arName"></h2><span id="arFaction" class="mut"></span><button id="arAbandon">Abandon</button></header>
+    <p id="arLoot"></p>
+    <p id="arDesc"></p>
+    <div id="arOpts"></div>
+    <div id="arLog"></div>
+  </div>
+  <div class="wp" id="wp" hidden role="group" aria-label="Warp cockpit">
+    <div class="wp-in">
+      <div class="wp-ceil" aria-hidden="true"></div>
+      <div class="wp-pil l" aria-hidden="true"></div><div class="wp-pil r" aria-hidden="true"></div>
+      <div class="wp-win"><div class="wp-glass">
+        <canvas class="wp-cv" aria-hidden="true"></canvas><div class="wp-core" aria-hidden="true"></div><div class="wp-sheen" aria-hidden="true"></div>
+        <i class="wp-strut s1" aria-hidden="true"></i><i class="wp-strut s2" aria-hidden="true"></i>
+        <div class="wp-hud" role="status"><h1>Warping</h1><p>Next stop: <span class="wp-dest">...</span></p></div>
+        <div class="wp-flash" aria-hidden="true"></div>
+      </div></div>
+      <div class="wp-dash" aria-hidden="true"><i class="wp-hs a"></i><i class="wp-hs b"></i></div>
+      <div class="wp-pilot" aria-hidden="true">
+        <svg class="wp-ph" viewBox="0 0 300 400">
+          <defs><linearGradient id="wpb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c3a6e"/><stop offset=".5" stop-color="#0d1c3d"/><stop offset="1" stop-color="#070f24"/></linearGradient></defs>
+          <rect x="64" y="150" width="172" height="260" rx="40" fill="#0a1633" stroke="#24477d" stroke-width="2"/>
+          <path d="M72 400L80 272Q86 218 128 204H172Q214 218 220 272L228 400Z" fill="url(#wpb)" stroke="#7de3ff" stroke-opacity=".55" stroke-width="2"/>
+          <rect x="136" y="168" width="28" height="40" rx="10" fill="#0d1c3d"/>
+          <g class="wp-tail"><path d="M150 96Q222 98 212 190Q208 238 224 276Q190 250 186 192Q190 132 150 118Z" fill="#12214a" stroke="#7de3ff" stroke-opacity=".6" stroke-width="2"/></g>
+          <ellipse cx="150" cy="132" rx="35" ry="41" fill="#14275a" stroke="#7de3ff" stroke-opacity=".75" stroke-width="2"/>
+          <path d="M114 128Q112 86 150 84Q188 86 186 128Q176 104 150 104Q124 104 114 128Z" fill="#0d1c3d"/>
+          <path d="M112 132Q106 112 114 100M188 132Q194 112 186 100" stroke="#3ea8ff" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <text x="150" y="330" text-anchor="middle" fill="#9db4d6" font-size="15" font-family="Chakra Petch,sans-serif">main slot sprite</text>
+        </svg>
+        <img class="wp-img off" alt="">
+      </div>
+      <div class="wp-rail">
+        <svg class="wp-rad" viewBox="0 0 300 300" aria-hidden="true">
+          <g fill="none" stroke="#24477d" stroke-width="3"><circle cx="150" cy="150" r="140"/><circle cx="150" cy="150" r="95"/><circle cx="150" cy="150" r="48"/><path d="M10 150H290M150 10V290"/></g>
+          <path class="wp-sweep" d="M150 150L150 10A140 140 0 0 1 249 51Z" fill="#3ea8ff" fill-opacity=".3"/>
+          <circle class="wp-blip" cx="208" cy="92" r="8" fill="#7de3ff"/><circle class="wp-blip" cx="90" cy="200" r="7" fill="#ff8fa3" style="animation-delay:-.7s"/>
+        </svg>
+        <div class="wp-rt" role="img" aria-label="Route"></div>
+        <div class="wp-spd" aria-hidden="true"><b>0.0</b><small>warp</small></div>
+      </div>
+    </div>
   </div>
 </div>
 <div id="turn">
@@ -652,13 +797,7 @@ function damage(atk, def, mult) {
   return Math.max(1, Math.round((atk * mult - def * 0.5) * (0.9 + Math.random() * 0.2)));
 }
 
-function startBattle() {
-  if (b) return;
-  const crew = state.roster.slice(0, 3).map(g => {
-    const s = statsNow(g);
-    return { side: 'crew', g, name: g.name, role: g.role, hp: s[0], maxHp: s[0], atk: s[1], def: s[2], spd: s[3], en: s[4], maxEn: s[4], guarding: false, alive: true };
-  });
-  if (!crew.length) { $('cards').innerHTML = '<p class="mut">Recruit someone before fighting.</p>'; return; }
+function rollTestFoes() {
   const pool = ENEMY_POOL.slice();
   const foes = [];
   const n = 1 + Math.floor(Math.random() * 3);
@@ -666,7 +805,18 @@ function startBattle() {
     const t = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
     foes.push({ side: 'foe', name: t.name, hp: t.hp, maxHp: t.hp, atk: t.atk, def: t.def, spd: t.spd, guarding: false, alive: true, intent: 'attack' });
   }
-  b = { crew, foes, order: [], idx: 0, round: 0, cmdUsed: false, focus: null, log: ['Hostiles board the ship. Fight!'], over: null };
+  return foes;
+}
+
+function startBattle(spec = {}) {
+  if (b) return;
+  const crew = state.roster.slice(0, 3).map(g => {
+    const s = statsNow(g);
+    return { side: 'crew', g, name: g.name, role: g.role, hp: Math.max(1, g.hp ?? s[0]), maxHp: s[0], atk: s[1], def: s[2], spd: s[3], en: s[4], maxEn: s[4], guarding: false, alive: true };
+  });
+  if (!crew.length) { $('cards').innerHTML = '<p class="mut">Recruit someone before fighting.</p>'; return; }
+  const foes = spec.foes || rollTestFoes();
+  b = { crew, foes, order: [], idx: 0, round: 0, cmdUsed: false, focus: null, log: ['Hostiles board the ship. Fight!'], over: null, reward: spec.reward ?? 0, onEnd: spec.onEnd || null };
   $('battle').hidden = false;
   newRound();
 }
@@ -820,9 +970,10 @@ function pickSwap(c) {
 }
 
 function win() {
+  b.over = 'victory';
+  if (b.onEnd) { b.log.push('Victory!'); finishBattle('Victory!'); return; }
   const reward = 20 + b.foes.length * 15;
   state.credits = (state.credits || 0) + reward;
-  b.over = 'victory';
   b.log.push('Victory! Salvaged ' + reward + ' credits.');
   finishBattle('Victory! +' + reward + ' credits');
 }
@@ -840,10 +991,14 @@ function flee() {
   finishBattle('You fled.');
 }
 
-// Placeholder slice: everyone is patched up after the fight. The med bay and
-// per-area HP persistence will replace this.
+// Expedition battles keep HP for the next area (healed 15% between areas);
+// test battles patch everyone up.
 function finishBattle(headline) {
-  b.crew.forEach(c => { c.hp = c.maxHp; c.en = c.maxEn; c.alive = true; c.guarding = false; });
+  b.crew.forEach(c => {
+    if (b.onEnd) { c.g.hp = Math.max(1, c.hp); }
+    else c.hp = c.maxHp;
+    c.en = c.maxEn; c.alive = true; c.guarding = false;
+  });
   $('resText').textContent = headline;
   $('result').hidden = false;
   save(); update(); renderBattle();
@@ -906,14 +1061,435 @@ function renderBattle() {
 }
 
 $('resOk').onclick = () => {
+  const cb = b.onEnd, res = b.over;
   b = null; pending = null;
   $('battle').hidden = true;
   $('result').hidden = true;
   renderRoster();
+  if (cb) cb(res);
 };
 $('cFocus').onclick = actFocus;
 $('cSwap').onclick = actSwap;
 $('cCancel').onclick = () => { if (pending && pending.kind === 'command') { pending = null; renderBattle(); } };
+
+// ===== WARP SCENE (travel between areas) =====
+const WarpScene = (() => {
+  const root = document.getElementById('wp'), $ = s => root.querySelector(s);
+  const cv = $('.wp-cv'), ctx = cv.getContext('2d'), rt = $('.wp-rt'), spdB = $('.wp-spd b');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const COL = ['#e6f2ff', '#e6f2ff', '#e6f2ff', '#7de3ff', '#7de3ff', '#3ea8ff', '#ffd27a'];
+  const CRUISE = 9, IDLE = .25;
+  let W = 1, H = 1, D = 1, stars = [], speed = IDLE, target = IDLE, rate = 2, phase = 'idle', raf = 0, last = 0, cb = null, drift = 0, jumped = false;
+
+  function spawn(s, far) { s.x = Math.random() * 2 - 1; s.y = Math.random() * 2 - 1; s.z = far ? 1 : .05 + Math.random() * .95; s.c = COL[Math.random() * COL.length | 0]; return s; }
+  function size() {
+    const r = cv.getBoundingClientRect(); D = Math.min(devicePixelRatio || 1, 2); W = Math.max(1, r.width); H = Math.max(1, r.height);
+    cv.width = W * D; cv.height = H * D;
+    const n = Math.round(Math.min(800, Math.max(260, W * H / 1600)));
+    while (stars.length < n) stars.push(spawn({})); stars.length = n;
+  }
+  function draw(dt) {
+    ctx.setTransform(D, 0, 0, D, 0, 0); ctx.clearRect(0, 0, W, H);
+    const cx = W / 2 + Math.sin(drift) * W * .012 * (speed / CRUISE + .2), cy = H * .46, sc = Math.max(W, H) * .42, sp = speed * .5, tail = .055;
+    ctx.lineCap = 'round'; ctx.globalCompositeOperation = 'lighter';
+    for (const s of stars) {
+      s.z -= sp * dt;
+      if (s.z < .03) { spawn(s, true); continue; }
+      const k = sc / s.z, x1 = cx + s.x * k, y1 = cy + s.y * k;
+      if (x1 < -50 || x1 > W + 50 || y1 < -50 || y1 > H + 50) { spawn(s, true); continue; }
+      const k0 = sc / Math.min(1.6, s.z + sp * tail), near = 1 - s.z;
+      ctx.globalAlpha = .3 + .7 * near; ctx.lineWidth = .7 + near * 2.4; ctx.strokeStyle = s.c;
+      ctx.beginPath(); ctx.moveTo(cx + s.x * k0, cy + s.y * k0); ctx.lineTo(x1, y1); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  function flash() { const f = $('.wp-flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
+  function frame(now) {
+    const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
+    if (phase === 'cruise') target = CRUISE + Math.sin(now / 230) * .5;
+    speed += (target - speed) * (1 - Math.exp(-dt * rate));
+    if (phase === 'engage') {
+      if (!jumped && speed > 3.5) { jumped = true; flash(); }
+      if (speed > CRUISE * .9) phase = 'cruise';
+    }
+    if (phase === 'arrive' && speed < 1.2) { phase = 'idle'; flash(); const f = cb; cb = null; f && f(); }
+    const g = Math.min(1, Math.max(0, (speed - 1) / (CRUISE - 1)));
+    drift += dt * .6;
+    root.style.setProperty('--glow', g.toFixed(3));
+    root.classList.toggle('wp-fast', g > .55);
+    spdB.textContent = (g * 9.9).toFixed(1);
+    draw(dt);
+    raf = requestAnimationFrame(frame);
+  }
+  function setRoute(level, total) {
+    rt.textContent = '';
+    for (let i = 1; i <= total; i++) { const n = document.createElement('i'); n.className = i < level ? 'd' : i === level ? 'c' : ''; if (i === total) n.classList.add('f'); rt.appendChild(n); }
+    rt.style.setProperty('--pr', (total > 1 ? (level - 1) / (total - 1) * 100 : 0) + '%');
+    rt.setAttribute('aria-label', 'Level ' + level + ' of ' + total);
+  }
+  function setDestination(t) { $('.wp-dest').textContent = t; }
+  function setSprite(url) {
+    const img = $('.wp-img'), ph = $('.wp-ph'), p = $('.wp-pilot');
+    if (!url) { img.classList.add('off'); img.removeAttribute('src'); ph.classList.remove('off'); p.classList.remove('has-img'); return; }
+    img.onload = () => { img.classList.remove('off'); ph.classList.add('off'); p.classList.add('has-img'); p.style.setProperty('--spr', 'url("' + url.replace(/"/g, '%22') + '")'); };
+    img.onerror = () => setSprite(null);
+    img.src = url;
+  }
+  function start(o = {}) {
+    root.hidden = false; size();
+    if (o.destination != null) setDestination(o.destination);
+    if (o.level) setRoute(o.level, o.total || o.level);
+    if (o.sprite) setSprite(o.sprite);
+    cb = o.onArrive || null; phase = 'engage'; target = CRUISE; rate = 1.6; jumped = false;
+    if (reduce) { speed = CRUISE; root.style.setProperty('--glow', 1); spdB.textContent = '9.9'; draw(0); return; }
+    if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+  }
+  function arrive() {
+    if (root.hidden) return;
+    if (reduce) { const f = cb; cb = null; f && f(); return; }
+    phase = 'arrive'; target = IDLE; rate = 2.6;
+  }
+  function stop() { cancelAnimationFrame(raf); raf = 0; root.hidden = true; }
+  new ResizeObserver(() => { size(); if (!raf) draw(0); }).observe(cv);
+  return { start, arrive, stop, setSprite, setRoute, setDestination };
+})();
+
+// ===== EXPEDITION (mission select, areas, fail rule) =====
+const FACTIONS = ['Trade Combine', 'Void Corsairs', 'Frontier Settlers', 'Core Authority'];
+const AREA_KINDS = {
+  battle: { label: 'Battle', blurb: 'Hostiles hold this ground, and their guns say hello first.' },
+  shop: { label: 'Shop', blurb: 'A trader has set up among the debris, prices and all.' },
+  scavenge: { label: 'Scavenge', blurb: 'A wreck that has not been stripped bare yet.' },
+  mystery: { label: 'Mystery', blurb: 'The scanners show nothing useful, which is its own kind of interesting.' },
+  saloon: { label: 'Shady saloon', blurb: 'Special deals behind a sticky bar and a smoke machine.' },
+  pirate: { label: 'Pirate attack', blurb: 'Ambush! These ones only want a fight.' },
+  final: { label: 'Final objective', blurb: 'The mission objective waits here, guarded.' }
+};
+const MISSION_NAMES = ['The Rust Halo', 'Debt of Kepler-9', 'The Silent Verge', 'The Ceres Run', 'The Hollow Belt', 'Ironwake Drift'];
+const BOSS_NAMES = ['Warden Oxhide', 'The Kessari Butcher', 'Captain Vex', 'The Ironmother'];
+let exp = null;
+
+const repOf = f => (state.rep && state.rep[f]) || 0;
+const addRep = (f, d) => { state.rep = state.rep || {}; state.rep[f] = (state.rep[f] || 0) + d; save(); };
+const chance = v => Math.max(5, Math.min(95, Math.round(v)));
+
+function stat10(base, lv, mod) { return Math.max(1, Math.min(10, base + Math.ceil(lv / 2) + mod + Math.floor(Math.random() * 3) - 1)); }
+
+function makeArea(type, lv, mod) {
+  const k = AREA_KINDS[type];
+  return { type, name: k.label, blurb: k.blurb, desc: k.blurb,
+    faction: FACTIONS[Math.floor(Math.random() * FACTIONS.length)],
+    threat: stat10(1, lv, mod), temper: stat10(1, lv, 0), alertness: stat10(3, lv, 0), wealth: stat10(2, lv, 0) };
+}
+
+function genRoute(levels, mod) {
+  const route = [];
+  const pool = ['battle', 'battle', 'shop', 'scavenge', 'scavenge', 'mystery', 'saloon', 'pirate'];
+  for (let lv = 1; lv < levels; lv++) {
+    const shuffled = pool.slice().sort(() => Math.random() - .5);
+    const n = 2 + (Math.random() < .5 ? 1 : 0);
+    const opts = [];
+    for (const t of shuffled) {
+      if (opts.length >= n) break;
+      if (t === 'pirate' && lv === 1) continue;
+      if (opts.some(o => o.type === t)) continue;
+      opts.push(makeArea(t, lv, mod));
+    }
+    route.push(opts);
+  }
+  route.push([makeArea('final', levels, mod + 1)]);
+  return route;
+}
+
+function rollMissions() {
+  const names = MISSION_NAMES.slice().sort(() => Math.random() - .5);
+  return [0, 1].map(i => ({
+    name: names[i], faction: FACTIONS[Math.floor(Math.random() * FACTIONS.length)],
+    levels: 4 + i * 2, mod: i, reward: 60 + (4 + i * 2) * 25, tokens: 1
+  }));
+}
+
+function optBtn(label, sub, fn) {
+  const btn = document.createElement('button');
+  btn.innerHTML = '<b>' + label + '</b>' + (sub ? '<span class="mut">' + sub + '</span>' : '');
+  btn.onclick = fn;
+  return btn;
+}
+
+function logArea(t) {
+  const p = document.createElement('div');
+  p.textContent = t;
+  $('arLog').append(p);
+}
+
+function openCockpit() {
+  if (exp || b) return;
+  if (!state.roster.length) { $('cards').innerHTML = '<p class="mut">Recruit a crew before flying.</p>'; return; }
+  $('fight').disabled = true;
+  const ms = rollMissions();
+  $('missions').replaceChildren(...ms.map(m => {
+    const d = document.createElement('div');
+    d.className = 'mcard';
+    d.innerHTML = '<h3>' + m.name + '</h3>' +
+      '<p class="mut">' + m.faction + ' space &middot; ' + m.levels + ' levels &middot; risk ' + (m.mod ? 'high' : 'moderate') + '</p>' +
+      '<p>Reward: <b>' + m.reward + ' credits + ' + m.tokens + ' recruit token</b>, plus everything you salvage on the way. Fleeing, losing or turning back loses all of it.</p>';
+    d.append(optBtn('Launch', '', () => launch(m)));
+    return d;
+  }));
+  $('cockpit').hidden = false;
+}
+
+function launch(m) {
+  exp = { mission: m, route: genRoute(m.levels, m.mod), lv: 0, loot: 0, cur: null };
+  $('cockpit').hidden = true;
+  showAreaChoice();
+}
+
+function closeExpedition() {
+  $('area').hidden = true;
+  $('cockpit').hidden = true;
+  $('fight').disabled = false;
+  renderRoster();
+}
+
+function showAreaChoice() {
+  const opts = exp.route[exp.lv];
+  $('arName').textContent = 'Choose a heading';
+  $('arFaction').textContent = 'Level ' + (exp.lv + 1) + ' of ' + exp.mission.levels + ' \u00b7 ' + exp.mission.name;
+  $('arDesc').textContent = 'The ship is fuelled and ready. Pick where to warp next.';
+  $('arLoot').textContent = 'Expedition loot: ' + exp.loot + ' credits (banked only if the mission succeeds)';
+  $('arLog').replaceChildren();
+  $('arOpts').replaceChildren(...opts.map(a => optBtn(a.name,
+    a.faction + (a.type === 'pirate' ? ' \u00b7 no talking your way out' : a.type === 'final' ? ' \u00b7 the objective' : ''), () => travelTo(a))));
+  $('area').hidden = false;
+}
+
+async function describeArea(a) {
+  try {
+    const out = await root.aiText({ instruction:
+      'Write one vivid sentence of at most 25 words describing a location in a space mercenary game: a ' +
+      a.name.toLowerCase() + ' run by the ' + a.faction + '. No dialogue, no options. Reply with only the sentence.' });
+    a.desc = out.toString().trim() || a.blurb;
+    if (exp && exp.cur === a && !$('area').hidden) $('arDesc').textContent = a.desc;
+  } catch (e) { console.error(e); }
+}
+
+function travelTo(a) {
+  $('area').hidden = true;
+  WarpScene.start({ destination: a.name.toLowerCase(), level: exp.lv + 1, total: exp.mission.levels,
+    onArrive: () => { WarpScene.stop(); showArea(a); } });
+  describeArea(a);
+  setTimeout(() => WarpScene.arrive(), 3000);
+}
+
+function showArea(a) {
+  exp.cur = a;
+  $('arName').textContent = a.name;
+  $('arFaction').textContent = a.faction + ' \u00b7 level ' + (exp.lv + 1) + ' of ' + exp.mission.levels;
+  $('arDesc').textContent = a.desc;
+  $('arLoot').textContent = 'Expedition loot: ' + exp.loot + ' credits (banked only if the mission succeeds)';
+  $('arLog').replaceChildren();
+  $('arOpts').replaceChildren(...areaOptions(a));
+  $('area').hidden = false;
+}
+
+function healCrew(fraction) {
+  state.roster.slice(0, 3).forEach(g => {
+    const max = statsNow(g)[0];
+    g.hp = Math.min(max, Math.max(1, g.hp ?? max) + Math.round(max * fraction));
+  });
+  save();
+}
+
+function areaOptions(a) {
+  const opts = [];
+  const chanceLine = c => ' \u00b7 ' + c + '%';
+  if (a.type === 'battle') {
+    opts.push(optBtn('Negotiate passage' + chanceLine(chance(50 - a.temper * 3 + repOf(a.faction) * .2)),
+      'talk them down; success costs reputation with nobody', () => resolveNegotiate(a)));
+    opts.push(optBtn('Fight', 'clear the area and salvage it', () => expeditionBattle(a)));
+  } else if (a.type === 'shop') {
+    const cost = 15 + a.wealth * 5;
+    opts.push(optBtn('Patch up the crew (' + cost + ' credits)', 'full heal, paid from your own purse', () => {
+      if ((state.credits || 0) < cost) { logArea('Not enough credits.'); return; }
+      state.credits -= cost;
+      state.roster.forEach(g => { g.hp = statsNow(g)[0]; });
+      logArea('The ship medic buys proper supplies. The crew is patched up.');
+      update(); save(); refreshArea();
+    }));
+    opts.push(optBtn('Rob the trader' + chanceLine(chance(50 - a.alertness * 3)), 'more loot, but being caught costs reputation', () => resolveRob(a)));
+  } else if (a.type === 'scavenge') {
+    opts.push(optBtn('Search the wreck' + chanceLine(chance(50 + a.wealth * 2 - a.alertness * 2)),
+      'more searching, more loot, more risk', () => resolveScavenge(a)));
+  } else if (a.type === 'mystery') {
+    opts.push(optBtn('Investigate', 'nobody knows what is in there', () => resolveMystery(a)));
+  } else if (a.type === 'saloon') {
+    const price = 60 + a.wealth * 5;
+    opts.push(optBtn('Buy a recruit token (' + price + ' credits)', 'the bartender asks no questions', () => {
+      if ((state.credits || 0) < price) { logArea('Not enough credits.'); return; }
+      state.credits -= price; state.tokens = (state.tokens || 0) + 1;
+      addRep(a.faction, 1);
+      logArea('A recruit token changes hands. No names were asked.');
+      update(); save(); refreshArea();
+    }));
+    opts.push(optBtn('Gather rumors', '+ reputation with the locals', () => {
+      addRep(a.faction, 2);
+      logArea('You buy a round and listen. The ' + a.faction + ' like you a little more.');
+      refreshArea();
+    }));
+  } else if (a.type === 'pirate') {
+    opts.push(optBtn('Fight', 'pirates cannot be talked out of anything', () => expeditionBattle(a)));
+  } else if (a.type === 'final') {
+    opts.push(optBtn('Engage the objective', 'the mission ends here, one way or the other', () => expeditionBattle(a)));
+  }
+  if (a.type !== 'pirate' && a.type !== 'final') opts.push(optBtn('Leave', 'skip the area; no loot from it', () => {
+    logArea('You leave the ' + a.name.toLowerCase() + ' behind.');
+    clearArea();
+  }));
+  return opts;
+}
+
+function refreshArea() {
+  if (exp && exp.cur) showArea(exp.cur);
+}
+
+function resolveNegotiate(a) {
+  if (Math.random() * 100 < chance(50 - a.temper * 3 + repOf(a.faction) * .2)) {
+    addRep(a.faction, 2);
+    logArea('You talk the ' + a.name.toLowerCase() + ' into letting you pass. The ' + a.faction + ' respect a smooth tongue (+2 reputation).');
+    clearArea();
+  } else {
+    logArea('Talks break down. Weapons come out!');
+    expeditionBattle(a);
+  }
+}
+
+function resolveRob(a) {
+  if (Math.random() * 100 < chance(50 - a.alertness * 3)) {
+    const gain = 12 * a.wealth + 10;
+    exp.loot += gain;
+    addRep(a.faction, -3);
+    logArea('You lift ' + gain + ' credits of goods. Word may spread of the raid (-3 reputation with the ' + a.faction + ').');
+    clearArea();
+  } else {
+    addRep(a.faction, -5);
+    logArea('You are caught mid-heist! The guards open fire (-5 reputation).');
+    expeditionBattle(a);
+  }
+}
+
+function resolveScavenge(a) {
+  if (Math.random() * 100 < chance(50 + a.wealth * 2 - a.alertness * 2)) {
+    const gain = 8 * a.wealth + 8;
+    exp.loot += gain;
+    logArea('The wreck yields ' + gain + ' credits of salvage.');
+    clearArea();
+  } else {
+    logArea('Your salvage crew wakes something protective. Ambush!');
+    expeditionBattle(a);
+  }
+}
+
+function resolveMystery(a) {
+  const r = Math.random();
+  if (r < .3) {
+    const gain = 10 * a.wealth;
+    exp.loot += gain;
+    logArea('A hidden cache: ' + gain + ' credits of unmarked goods.');
+  } else if (r < .45) {
+    state.tokens = (state.tokens || 0) + 1;
+    logArea('A sealed locker holds a recruit token. Lucky.');
+  } else if (r < .7) {
+    addRep(a.faction, 2);
+    logArea('You return a lost shipment to its owners. The ' + a.faction + ' are grateful (+2 reputation).');
+  } else if (r < .85) {
+    logArea('The "nothing" on scanners was a stowaway ambush!');
+    expeditionBattle(a);
+    return;
+  } else {
+    logArea('Empty corridors and a cold draft. Nothing gained, nothing lost.');
+  }
+  clearArea();
+}
+
+function expeditionFoes(a, boss) {
+  const scale = h => Math.round(h * (1 + a.threat * .05));
+  const mk = (name, hp, atk, def, spd) => ({ side: 'foe', name, hp, maxHp: hp, atk, def, spd, guarding: false, alive: true, intent: 'attack' });
+  const foes = [];
+  if (boss) {
+    foes.push(mk(BOSS_NAMES[Math.floor(Math.random() * BOSS_NAMES.length)], scale(200), 15 + Math.ceil(a.threat * .8), 10, 7));
+    const minions = 1 + (Math.random() < .5 ? 1 : 0);
+    for (let i = 0; i < minions; i++) {
+      const t = ENEMY_POOL[Math.floor(Math.random() * ENEMY_POOL.length)];
+      foes.push(mk(t.name, Math.round(scale(t.hp) * .6), t.atk + Math.ceil(a.threat * .4), t.def, t.spd));
+    }
+  } else {
+    const n = 1 + Math.floor(Math.random() * Math.min(3, 1 + a.threat / 3));
+    const pool = ENEMY_POOL.slice();
+    for (let i = 0; i < n && pool.length; i++) {
+      const t = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+      foes.push(mk(t.name, scale(t.hp), t.atk + Math.ceil(a.threat * .4), t.def, t.spd));
+    }
+  }
+  return foes;
+}
+
+function expeditionBattle(a) {
+  if (b) return;
+  $('area').hidden = true;
+  startBattle({
+    foes: expeditionFoes(a, a.type === 'final'),
+    onEnd: res => {
+      if (res === 'victory') {
+        if (a.type === 'final') return completeExpedition();
+        const gain = 8 * a.wealth + 6;
+        exp.loot += gain;
+        logArea('The ' + a.name.toLowerCase() + ' is cleared. Salvage: ' + gain + ' credits.');
+        clearArea();
+      } else {
+        failExpedition(res === 'fled' ? 'You fled the fight.' : 'The crew was defeated.');
+      }
+    }
+  });
+}
+
+function clearArea() {
+  exp.cur.cleared = true;
+  exp.lv++;
+  healCrew(.15);
+  if (exp.lv >= exp.mission.levels) completeExpedition();
+  else showAreaChoice();
+}
+
+function completeExpedition() {
+  const gained = exp.loot + exp.mission.reward;
+  const tokens = exp.mission.tokens;
+  state.credits = (state.credits || 0) + gained;
+  state.tokens = (state.tokens || 0) + tokens;
+  const m = exp.mission;
+  exp = null;
+  $('arName').textContent = 'Mission complete';
+  $('arFaction').textContent = m.name;
+  $('arDesc').textContent = 'The objective is secured and the loot is yours to keep.';
+  $('arLoot').textContent = 'Banked: ' + gained + ' credits + ' + tokens + ' recruit token';
+  $('arLog').replaceChildren();
+  $('arOpts').replaceChildren(optBtn('Back to the bay', '', closeExpedition));
+  $('area').hidden = false;
+  update(); save();
+}
+
+function failExpedition(reason) {
+  const lost = exp.loot, m = exp.mission;
+  exp = null;
+  $('arName').textContent = 'Mission failed';
+  $('arFaction').textContent = m.name;
+  $('arDesc').textContent = reason + ' The warp home is quiet. All ' + lost + ' expedition credits were lost; reputation and crew remain.';
+  $('arLoot').textContent = 'Lost: ' + lost + ' credits';
+  $('arLog').replaceChildren();
+  $('arOpts').replaceChildren(optBtn('Back to the bay', '', closeExpedition));
+  $('area').hidden = false;
+  update(); save();
+}
 
 // ===== SAVING (stays in this browser) =====
 const db = new Promise((ok, no) => {
@@ -982,6 +1558,9 @@ $('wipe').onclick = async () => {
 
 $('pull').onclick = pull;
 $('fight').onclick = startBattle;
+$('exp').onclick = openCockpit;
+$('ckBack').onclick = () => { $('cockpit').hidden = true; $('fight').disabled = false; };
+$('arAbandon').onclick = () => { if (exp) failExpedition('You turned back for HQ.'); };
 // Stand-in until rank missions exist.
 $('up').onclick = () => {
   state.rank++;
