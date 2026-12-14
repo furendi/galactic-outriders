@@ -347,7 +347,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#050a18;color:#e6f2ff;
 const SEED = 820361662;
 const RANK_BONUS = 0.10; // stat gain per captain rank, for new and recruited crew alike
 const NEGATIVE = 'nsfw, nude, nudity, topless, underwear, child, childlike, teenager, young-looking, school uniform, extra limbs, extra fingers, blurry, text, watermark, detailed background';
-const state = { tokens: 5, free: true, rank: 1, credits: 0, busy: false, roster: [], shown: [], ship: { medbay: 0, lounge: 0 }, armory: { atk: 0, def: 0 }, dated: false, jobDone: false };
+const state = { tokens: 5, free: true, rank: 1, credits: 0, busy: false, roster: [], shown: [], ship: { medbay: 0, lounge: 0 }, armory: { atk: 0, def: 0 }, dated: false, jobDone: false, gen: { trust: 20, bond: 0 }, rerolled: false, genTalk: false };
 const POINTS = { loved: 10, liked: 5, neutral: 3, disliked: -5, offended: -10 };
 const GATES = [25, 50, 75];
 const POSE = 'Casual standing cowboyshot. Simple white background.';
@@ -617,7 +617,7 @@ function renderRoster() {
     m.className = 'mini';
     if (g.images && g.images.suit) { const img = new Image(); img.src = g.images.suit; img.alt = ''; m.append(img); }
     const t = document.createElement('div');
-    t.textContent = g.name + (g.bonded ? ': bond ' + (g.bond ?? 50) + '%' : ': ' + g.flirt + '%') + (state.roster[0] === g ? ' \u2605' : '');
+    t.textContent = g.name + (g.bonded ? ': bond ' + (g.bond ?? 50) + '%' : ': ' + g.flirt + '%') + ' \u00b7 trust ' + (g.trust ?? 50) + (state.roster[0] === g ? ' \u2605' : '');
     const st = document.createElement('div');
     st.className = 'stats'; st.style.gridTemplateColumns = '1fr 1fr'; st.innerHTML = statsHtml(g);
     const b = document.createElement('button');
@@ -916,6 +916,10 @@ function nextTurn() {
   f.guarding = false;
   b.active = f;
   pending = null;
+  if (f.side === 'crew' && (f.g.trust ?? 50) <= 15 && Math.random() < .25) {
+    blog(f.name + ' has lost faith in your judgment. She refuses to act.');
+    return endTurn();
+  }
   renderBattle();
   if (f.side === 'foe') foeTurn(f);
 }
@@ -1275,10 +1279,14 @@ function genRoute(levels, mod) {
 
 function rollMissions() {
   const names = MISSION_NAMES.slice().sort(() => Math.random() - .5);
-  return [0, 1].map(i => ({
+  const ms = [0, 1].map(i => ({
     name: names[i], faction: FACTIONS[Math.floor(Math.random() * FACTIONS.length)],
     levels: 4 + i * 2, mod: i, reward: 60 + (4 + i * 2) * 25, tokens: 1
   }));
+  if (state.gen && state.gen.trust >= 50)
+    ms.push({ name: names[2] || names[0], faction: FACTIONS[Math.floor(Math.random() * FACTIONS.length)],
+      levels: 8, mod: 2, reward: 400, tokens: 2 });
+  return ms;
 }
 
 function optBtn(label, sub, fn) {
@@ -1298,7 +1306,11 @@ function openCockpit() {
   if (exp || b) return;
   if (!state.roster.length) { $('cards').innerHTML = '<p class="mut">Recruit a crew before flying.</p>'; return; }
   $('fight').disabled = true;
-  const ms = rollMissions();
+  renderMissions(rollMissions());
+  $('cockpit').hidden = false;
+}
+
+function renderMissions(ms) {
   $('missions').replaceChildren(...ms.map(m => {
     const d = document.createElement('div');
     d.className = 'mcard';
@@ -1308,7 +1320,18 @@ function openCockpit() {
     d.append(optBtn('Launch', '', () => launch(m)));
     return d;
   }));
-  $('cockpit').hidden = false;
+  if (state.gen && state.gen.bond >= 50 && !state.rerolled) {
+    const card = document.createElement('div');
+    card.className = 'mcard';
+    card.innerHTML = '<h3>Favor from the General</h3>' +
+      '<p class="mut">Her Bond 50+: one free reroll of the mission board per return.</p>';
+    card.append(optBtn('Request a new board', '', () => {
+      state.rerolled = true;
+      save();
+      renderMissions(rollMissions());
+    }));
+    $('missions').append(card);
+  }
 }
 
 function launch(m) {
@@ -1546,6 +1569,11 @@ function completeExpedition() {
   state.tokens = (state.tokens || 0) + tokens;
   state.dated = false;
   state.jobDone = false;
+  state.rerolled = false;
+  state.genTalk = false;
+  state.gen = state.gen || { trust: 20, bond: 0 };
+  state.gen.trust = Math.min(100, state.gen.trust + 5);
+  state.roster.slice(0, 3).forEach(g => { g.trust = Math.min(100, (g.trust ?? 50) + 5); });
   const m = exp.mission;
   exp = null;
   $('arName').textContent = 'Mission complete';
@@ -1563,6 +1591,11 @@ function failExpedition(reason) {
   exp = null;
   state.dated = false;
   state.jobDone = false;
+  state.rerolled = false;
+  state.genTalk = false;
+  state.gen = state.gen || { trust: 20, bond: 0 };
+  state.gen.trust = Math.max(0, state.gen.trust - 3);
+  state.roster.slice(0, 3).forEach(g => { g.trust = Math.max(0, (g.trust ?? 50) - 5); });
   $('arName').textContent = 'Mission failed';
   $('arFaction').textContent = m.name;
   $('arDesc').textContent = reason + ' The warp home is quiet. All ' + lost + ' expedition credits were lost; reputation and crew remain.';
@@ -1632,7 +1665,7 @@ function renderShip() {
 }
 
 const PLACES = [
-  { name: 'Command office', desc: 'Report to the General and take an expedition contract.', act: () => { $('hq').hidden = true; openCockpit(); } },
+  { name: 'Command office', desc: 'Report to the General, check in, take contracts.', act: renderOffice },
   { name: 'Recruitment bay', desc: 'Meet applicants and spend recruit tokens.', act: () => { $('hq').hidden = true; } },
   { name: 'Shipyard', desc: 'Buy rooms and ship upgrades.', act: renderYard },
   { name: 'Armory', desc: 'Permanent weapon and gear upgrades.', act: renderArmory },
@@ -1736,6 +1769,28 @@ function giveGift(g, u) {
     hqNote(g.name + ' accepts it. Her flirt bar moves.');
   }
   update(); save();
+}
+
+// ===== THE GENERAL =====
+function renderOffice() {
+  hqNote('');
+  state.gen = state.gen || { trust: 20, bond: 0 };
+  const g = state.gen;
+  withBack([
+    mkTile('Take a contract', 'Expeditions are chosen at the cockpit. Elite contracts open at her Trust 50.',
+      () => { $('hq').hidden = true; openCockpit(); }),
+    mkTile('Check in', 'A short private word: her Bond +4, once per return.', () => {
+      state.gen.bond = Math.min(100, state.gen.bond + 4);
+      state.genTalk = true;
+      update(); save();
+      renderOffice();
+      hqNote('The General seems almost pleased to see you. Bond +4.');
+    }, state.genTalk),
+    mkTile('The General',
+      'Trust ' + g.trust + ' \u00b7 Bond ' + g.bond +
+      (g.trust >= 50 ? ' \u00b7 elite contracts unlocked' : ' \u00b7 elite contracts at Trust 50') +
+      (g.bond >= 50 ? ' \u00b7 mission reroll earned' : ' \u00b7 mission reroll at Bond 50'))
+  ]);
 }
 
 const RUMORS = [
@@ -1875,11 +1930,15 @@ async function load() {
       Object.assign(state, saved);
       state.ship = Object.assign({ medbay: 0, lounge: 0 }, state.ship || {});
       state.armory = Object.assign({ atk: 0, def: 0 }, state.armory || {});
+      state.gen = Object.assign({ trust: 20, bond: 0 }, state.gen || {});
       state.dated = state.dated || false;
       state.jobDone = state.jobDone || false;
+      state.rerolled = state.rerolled || false;
+      state.genTalk = state.genTalk || false;
       state.roster.forEach(g => {
         // Migrate old saves and make sure every scene starts with her dressed.
         if (g.bonded && g.bond == null) g.bond = 50;
+        if (g.trust == null) g.trust = 50;
         if (!g.images) g.images = g.image ? { suit: g.image } : {};
         delete g.image;
         g.outfit = 'suit';
