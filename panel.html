@@ -312,6 +312,8 @@ const POSE = 'Casual standing cowboyshot. Simple white background.';
 // below keep the model from turning her around.
 const MAIN_POSE = 'Highangle, backshot, pointed against the POV, fullbody, ass focus, she is on all fours, seen from directly behind, her back fully turned to the viewer, head facing away, looking forward. Simple white background.';
 const POSE_NEGATIVE = { [MAIN_POSE]: ', looking at viewer, facing viewer, front view, portrait, eye contact, head turned back, twisted torso, profile view' };
+// A seed chosen for the pilot pose: frames her reliably from behind.
+const PILOT_SEED = 825103254;
 // Outfit levels. She only ever moves forward through them during a bond scene,
 // and everything goes back on when the scene ends.
 const OUTFITS = ['suit', 'bikini', 'nude'];
@@ -444,15 +446,15 @@ function clearWhite(url) {
 // One sprite per outfit and pose, however many places ask for one. Cached
 // forever once generated. The standing pose keeps the old g.images cache so
 // old saves keep working; other poses cache alongside it.
-function sprite(g, outfit = g.outfit, pose = POSE) {
+function sprite(g, outfit = g.outfit, pose = POSE, seedVal = g.seed) {
   // Saves from before the outfit feature stored a single image string.
   if (!g.images) g.images = g.image ? { suit: g.image } : {};
   const slot = pose === POSE ? null : (g.sprites = g.sprites || {});
   const hit = slot ? slot[outfit + ':' + pose] : g.images[outfit];
   if (hit) return Promise.resolve(hit);
-  const key = [g.name, g.hairColor, g.skin, g.seed, outfit, pose].join(':');
+  const key = [g.name, g.hairColor, g.skin, g.seed, outfit, pose, seedVal].join(':');
   if (!jobs.has(key)) jobs.set(key, root.textToImage({
-      prompt: spritePrompt(g, outfit, pose),
+      prompt: spritePrompt(g, outfit, pose, true, seedVal),
       negativePrompt: negativeFor(outfit) + (POSE_NEGATIVE[pose] || ''), resolution: '512x768', removeBackground: true
     }).then(res => clearWhite(res.dataUrl.toString()))
     .then(url => {
@@ -1296,7 +1298,7 @@ function travelTo(a) {
   // The main-slot girl takes the helm: her pilot sprite (pose from the design
   // doc) is generated or pulled from cache and swapped in over the placeholder.
   const main = state.roster[0];
-  if (main) sprite(main, main.outfit, MAIN_POSE)
+  if (main) sprite(main, main.outfit, MAIN_POSE, PILOT_SEED)
     .then(url => { if (!$('wp').hidden) WarpScene.setSprite(url); })
     .catch(e => console.error(e));
 }
