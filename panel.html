@@ -450,7 +450,8 @@ function sprite(g, outfit = g.outfit, pose = POSE, seedVal = g.seed) {
   // Saves from before the outfit feature stored a single image string.
   if (!g.images) g.images = g.image ? { suit: g.image } : {};
   const slot = pose === POSE ? null : (g.sprites = g.sprites || {});
-  const hit = slot ? slot[outfit + ':' + pose] : g.images[outfit];
+  const slotKey = outfit + ':' + pose + ':' + seedVal;
+  const hit = slot ? slot[slotKey] : g.images[outfit];
   if (hit) return Promise.resolve(hit);
   const key = [g.name, g.hairColor, g.skin, g.seed, outfit, pose, seedVal].join(':');
   if (!jobs.has(key)) jobs.set(key, root.textToImage({
@@ -458,7 +459,7 @@ function sprite(g, outfit = g.outfit, pose = POSE, seedVal = g.seed) {
       negativePrompt: negativeFor(outfit) + (POSE_NEGATIVE[pose] || ''), resolution: '512x768', removeBackground: true
     }).then(res => clearWhite(res.dataUrl.toString()))
     .then(url => {
-      if (slot) { slot[outfit + ':' + pose] = url; save(); }
+      if (slot) { slot[slotKey] = url; save(); }
       else { g.images[outfit] = url; save(); }
       return url;
     })
