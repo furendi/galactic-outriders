@@ -547,6 +547,7 @@ const LABELS = ['HP', 'ATK', 'DEF', 'SPD', 'EN'];
 const statsNow = g => {
   const s = g.base.map((v, i) => i === 4 ? v : Math.round(v * (1 + RANK_BONUS * (state.rank - 1))));
   if (state.armory) { s[1] += state.armory.atk || 0; s[2] += state.armory.def || 0; }
+  if (g.gear) { s[1] += g.gear.atk || 0; s[2] += g.gear.def || 0; }
   return s;
 };
 const statsHtml = g => statsNow(g).map((v, n) => '<div>' + LABELS.at(n) + '<br><b>' + v + '</b></div>').join('');
@@ -617,7 +618,7 @@ function renderRoster() {
     m.className = 'mini';
     if (g.images && g.images.suit) { const img = new Image(); img.src = g.images.suit; img.alt = ''; m.append(img); }
     const t = document.createElement('div');
-    t.textContent = g.name + (g.kidnapped ? ': kidnapped' : g.bonded ? ': bond ' + (g.bond ?? 50) + '%' : ': ' + g.flirt + '%') + ' \u00b7 trust ' + (g.trust ?? 50) + (g.jealous ? ' \u00b7 jealous' : '') + (state.roster[0] === g ? ' \u2605' : '');
+    t.textContent = g.name + (g.kidnapped ? ': kidnapped' : g.bonded ? ': bond ' + (g.bond ?? 50) + '%' : ': ' + g.flirt + '%') + ' \u00b7 trust ' + (g.trust ?? 50) + (g.jealous ? ' \u00b7 jealous' : '') + (g.questOpen ? ' \u00b7 quest' : '') + (g.questDone ? ' \u00b7 quest done' : '') + (state.roster[0] === g ? ' \u2605' : '');
     const st = document.createElement('div');
     st.className = 'stats'; st.style.gridTemplateColumns = '1fr 1fr'; st.innerHTML = statsHtml(g);
     const b = document.createElement('button');
@@ -673,6 +674,10 @@ function drawChat() {
   if (busy) $('log').append(bubble({ who: 'note', text: g.name + ' is thinking...' }));
   $('gate').hidden = !frozen;
   if (frozen) $('shot').placeholder = 'Describe the picture, or just type ' + g.name + '...';
+  if (g.trust >= 80 && !g.questDone && !g.questOpen && !g.chat.some(m => m.text && m.text.includes('something personal'))) {
+    g.questOpen = true;
+    g.chat.push({ who: 'note', text: g.name + ' has something personal to ask you. Talk to her - it takes a few words.' });
+  }
   $('send').disabled = busy;
   $('capture').disabled = busy;
   $('log').scrollTop = $('log').scrollHeight;
@@ -737,6 +742,18 @@ async function say() {
       g.jealous = false;
       g.trust = Math.min(100, (g.trust ?? 50) + 5);
       g.chat.push({ who: 'note', text: 'The air between you is clear again. Trust +5.' });
+    }
+    if (g.questOpen && !g.questDone) {
+      g.questTalk = (g.questTalk || 0) + 1;
+      if (g.questTalk >= 3) {
+        g.questOpen = false;
+        g.questDone = true;
+        g.trust = Math.min(100, (g.trust ?? 50) + 10);
+        g.bond = Math.min(100, (g.bond ?? 50) + 10);
+        g.chat.push({ who: 'note', text: g.name + ' told you what she has carried for years. Her personal quest is complete. Trust +10, Bond +10.' });
+      } else {
+        g.chat.push({ who: 'note', text: 'She is opening up. ' + (3 - g.questTalk) + ' more.' });
+      }
     }
     if (!g.bonded && !repeat) {
       // While a milestone picture is pending the chat keeps going, but it earns no bond.
@@ -1311,6 +1328,15 @@ function optBtn(label, sub, fn) {
   return btn;
 }
 
+const lootCap = () => 300 + (state.ship && state.ship.cargo ? 200 : 0);
+function addLoot(n) {
+  if (!exp) return;
+  const cap = lootCap();
+  const before = exp.loot;
+  exp.loot = Math.min(cap, before + n);
+  if (exp.loot < before + n) logArea('The cargo hold is full. ' + (before + n - exp.loot) + ' credits of salvage had to be left behind.');
+}
+
 function logArea(t) {
   const p = document.createElement('div');
   p.textContent = t;
@@ -1402,7 +1428,13 @@ function showArea(a) {
   exp.cur = a;
   $('arName').textContent = a.name;
   $('arFaction').textContent = a.faction + ' \u00b7 level ' + (exp.lv + 1) + ' of ' + exp.mission.levels;
-  $('arDesc').textContent = a.desc;
+  let desc = a.desc;
+  if (state.intel) {
+    desc += ' (Intel: temper ' + a.temper + '/10, alertness ' + a.alertness + '/10, wealth ' + a.wealth + '/10.)';
+    state.intel = false;
+    save();
+  }
+  $('arDesc').textContent = desc;
   $('arLoot').textContent = 'Expedition loot: ' + exp.loot + ' credits (banked only if the mission succeeds)';
   $('arLog').replaceChildren();
   $('arOpts').replaceChildren(...areaOptions(a));
@@ -1483,7 +1515,7 @@ function resolveNegotiate(a) {
 function resolveRob(a) {
   if (Math.random() * 100 < chance(50 - a.alertness * 3)) {
     const gain = 12 * a.wealth + 10;
-    exp.loot += gain;
+    addLoot(gain);
     addRep(a.faction, -3);
     logArea('You lift ' + gain + ' credits of goods. Word may spread of the raid (-3 reputation with the ' + a.faction + ').');
     clearArea();
@@ -1497,7 +1529,7 @@ function resolveRob(a) {
 function resolveScavenge(a) {
   if (Math.random() * 100 < chance(50 + a.wealth * 2 - a.alertness * 2)) {
     const gain = 8 * a.wealth + 8;
-    exp.loot += gain;
+    addLoot(gain);
     logArea('The wreck yields ' + gain + ' credits of salvage.');
     clearArea();
   } else {
@@ -1510,7 +1542,7 @@ function resolveMystery(a) {
   const r = Math.random();
   if (r < .3) {
     const gain = 10 * a.wealth;
-    exp.loot += gain;
+    addLoot(gain);
     logArea('A hidden cache: ' + gain + ' credits of unmarked goods.');
   } else if (r < .45) {
     state.tokens = (state.tokens || 0) + 1;
@@ -1559,7 +1591,7 @@ function expeditionBattle(a) {
       if (res === 'victory') {
         if (a.type === 'final') return completeExpedition();
         const gain = 8 * a.wealth + 6;
-        exp.loot += gain;
+        addLoot(gain);
         logArea('The ' + a.name.toLowerCase() + ' is cleared. Salvage: ' + gain + ' credits.');
         clearArea();
       } else if (res === 'defeat' && a.type === 'pirate') {
@@ -1594,6 +1626,7 @@ function completeExpedition() {
   state.jobDone = false;
   state.rerolled = false;
   state.genTalk = false;
+  state.genNight = false;
   state.gen = state.gen || { trust: 20, bond: 0 };
   state.gen.trust = Math.min(100, state.gen.trust + 5);
   state.roster.slice(0, 3).forEach(g => { g.trust = Math.min(100, (g.trust ?? 50) + 5); });
@@ -1616,6 +1649,7 @@ function failExpedition(reason) {
   state.jobDone = false;
   state.rerolled = false;
   state.genTalk = false;
+  state.genNight = false;
   state.gen = state.gen || { trust: 20, bond: 0 };
   state.gen.trust = Math.max(0, state.gen.trust - 3);
   state.roster.slice(0, 3).forEach(g => { g.trust = Math.max(0, (g.trust ?? 50) - 5); });
@@ -1662,15 +1696,48 @@ function medbayHeal() {
 }
 
 function cargoInfo() {
-  shipNote('Banked: ' + (state.credits || 0) + ' credits' +
-    (exp ? ' \u00b7 expedition loot so far: ' + exp.loot + ' credits, banked only if the mission succeeds' : ''));
+  shipNote('Hold capacity: ' + lootCap() + ' credits of loot. Banked: ' + (state.credits || 0) + ' credits' +
+    (exp ? ' \u00b7 expedition loot so far: ' + exp.loot + '/' + lootCap() + ', banked only if the mission succeeds' : ''));
+}
+
+function renderWorkshop() {
+  shipNote('');
+  const crew = state.roster.filter(g => !g.kidnapped);
+  if (!crew.length) { shipNote('No crew to outfit.'); return; }
+  const back = mkTile('\u2190 The ship', 'Back to the rooms.', () => { shipNote(''); renderShip(); });
+  $('rooms').replaceChildren(...crew.map(g => {
+    const lv = g.gear || { atk: 0, def: 0 };
+    const d = mkTile(g.name, 'ATK +' + (lv.atk || 0) + ' \u00b7 DEF +' + (lv.def || 0) + ' \u00b7 tune her gear', () => renderWorkshopGirl(g));
+    return d;
+  }), back);
+}
+function renderWorkshopGirl(g) {
+  shipNote('');
+  const lv = g.gear || (g.gear = { atk: 0, def: 0 });
+  const cost = n => 80 * (n + 1);
+  const ups = [
+    { id: 'atk', name: 'Weapon tuning', stat: 'ATK' },
+    { id: 'def', name: 'Gear plating', stat: 'DEF' }
+  ].map(u => mkTile(u.name,
+    '+' + (u.id === 'atk' ? '1 ATK' : '1 DEF') + ' for ' + g.name + ' \u00b7 level ' + lv[u.id] + '/3 \u00b7 next: ' + cost(lv[u.id]) + ' credits',
+    () => {
+      const c = cost(lv[u.id]);
+      if ((state.credits || 0) < c) { renderWorkshopGirl(g); shipNote('It costs ' + c + ' credits.'); return; }
+      state.credits -= c;
+      lv[u.id] = Math.min(3, lv[u.id] + 1);
+      update(); save();
+      renderWorkshopGirl(g);
+      shipNote(g.name + "'s " + u.stat.toLowerCase() + ' rises to +' + lv[u.id] + '.');
+    }, lv[u.id] >= 3));
+  const back = mkTile('\u2190 The ship', 'Back to the rooms.', () => { shipNote(''); renderShip(); });
+  $('rooms').replaceChildren(...ups, back);
 }
 
 const ROOMS = [
   { name: 'Cockpit', desc: 'Fast travel: pick an expedition and warp out.', act: openCockpit },
   { name: 'Crew quarters', desc: 'Talk to the crew, change the main slot.', act: openCrew },
   { name: 'Med bay', desc: 'Treat injuries: half heal for the active crew, 40 credits.', act: medbayHeal },
-  { name: 'Workshop', desc: 'Weapon and gear upgrades arrive in a later update.' },
+  { name: 'Workshop', desc: 'Personal weapon and gear tuning for one crew member.', act: renderWorkshop },
   { name: 'Cargo hold', desc: 'Inspect what you are carrying.', act: cargoInfo },
   { name: 'Lounge', desc: 'Group scenes arrive in a later update.' }
 ];
@@ -1734,7 +1801,8 @@ function bondGain(g, pts) {
 
 const YARD_UPS = [
   { id: 'medbay', name: 'Med bay II', cost: 200, desc: 'Crew heal twice as much between areas.' },
-  { id: 'lounge', name: 'Lounge I', cost: 300, desc: 'Bond gains during talks +50%.' }
+  { id: 'lounge', name: 'Lounge I', cost: 300, desc: 'Bond gains during talks +50%.' },
+  { id: 'cargo', name: 'Cargo racks', cost: 150, desc: 'Loot capacity 300 -> 500 credits per expedition.' }
 ];
 function renderYard() {
   hqNote('');
@@ -1840,10 +1908,20 @@ function renderOffice() {
       renderOffice();
       hqNote('The General seems almost pleased to see you. Bond +4.');
     }, state.genTalk),
+    ...(g.trust >= 80 && g.bond >= 80 ? [mkTile('Stay after hours',
+      'She locks the office door behind you. Her Bond +6, once per return.',
+      () => {
+        state.gen.bond = Math.min(100, state.gen.bond + 6);
+        state.genNight = true;
+        update(); save();
+        renderOffice();
+        hqNote('The General lets her composure slip, just for tonight. Bond +6.');
+      }, state.genNight)] : []),
     mkTile('The General',
       'Trust ' + g.trust + ' \u00b7 Bond ' + g.bond +
       (g.trust >= 50 ? ' \u00b7 elite contracts unlocked' : ' \u00b7 elite contracts at Trust 50') +
-      (g.bond >= 50 ? ' \u00b7 mission reroll earned' : ' \u00b7 mission reroll at Bond 50'))
+      (g.bond >= 50 ? ' \u00b7 mission reroll earned' : ' \u00b7 mission reroll at Bond 50') +
+      (g.trust >= 80 && g.bond >= 80 ? ' \u00b7 she has grown close to you' : ''))
   ]);
 }
 
@@ -1864,8 +1942,26 @@ function renderCantina() {
       renderCantina();
       hqNote('The errand pays 60 credits.');
     }, state.jobDone),
-    mkTile('Faction contacts', 'Contacts arrive in a later update.')
+    mkTile('Faction contacts', 'Your reputation, and what it buys.', () => { renderCantina(); renderContacts(); })
   ]);
+}
+
+// ===== FACTION CONTACTS =====
+function renderContacts() {
+  hqNote('');
+  const factions = FACTIONS.map(f => ({ f, rep: repOf(f) })).sort((x, y) => y.rep - x.rep);
+  const tiles = factions.map(({ f, rep }) => mkTile(f,
+    'Reputation ' + rep + (rep >= 25 ? ' \u00b7 contact willing to trade intel' : ' \u00b7 contact at reputation 25'),
+    () => { renderContacts(); hqNote(repOf(f) >= 25 ? 'The ' + f + ' contact shares what she knows - for a price.' : 'The ' + f + ' contact barely returns your calls. Build reputation first.'); }));
+  tiles.push(mkTile('Buy intel', '60 credits: the next area you visit reveals its hidden numbers.',
+    () => {
+      state.credits -= 60;
+      state.intel = true;
+      update(); save();
+      renderContacts();
+      hqNote('Intel bought. It applies to the next area you visit.');
+    }, state.intel || (state.credits || 0) < 60));
+  withBack(tiles);
 }
 
 // ===== DATES =====
@@ -1989,6 +2085,8 @@ async function load() {
       state.jobDone = state.jobDone || false;
       state.rerolled = state.rerolled || false;
       state.genTalk = state.genTalk || false;
+      state.genNight = state.genNight || false;
+      state.intel = state.intel || false;
       state.roster.forEach(g => {
         // Migrate old saves and make sure every scene starts with her dressed.
         if (g.bonded && g.bond == null) g.bond = 50;
