@@ -308,7 +308,10 @@ const POINTS = { loved: 10, liked: 5, neutral: 3, disliked: -5, offended: -10 };
 const GATES = [25, 50, 75];
 const POSE = 'Casual standing cowboyshot. Simple white background.';
 // Main-slot sprite in the warp cockpit: the pilot seen from behind at the helm.
-const MAIN_POSE = 'Highangle, backshot, pointed against the POV, fullbody, ass focus, she is on all fours. Simple white background.';
+// The extra facing clauses pin her back to the viewer; the matching negatives
+// below keep the model from turning her around.
+const MAIN_POSE = 'Highangle, backshot, pointed against the POV, fullbody, ass focus, she is on all fours, seen from directly behind, her back fully turned to the viewer, head facing away, looking forward. Simple white background.';
+const POSE_NEGATIVE = { [MAIN_POSE]: ', looking at viewer, facing viewer, front view, portrait, eye contact, head turned back, twisted torso, profile view' };
 // Outfit levels. She only ever moves forward through them during a bond scene,
 // and everything goes back on when the scene ends.
 const OUTFITS = ['suit', 'bikini', 'nude'];
@@ -450,7 +453,7 @@ function sprite(g, outfit = g.outfit, pose = POSE) {
   const key = [g.name, g.hairColor, g.skin, g.seed, outfit, pose].join(':');
   if (!jobs.has(key)) jobs.set(key, root.textToImage({
       prompt: spritePrompt(g, outfit, pose),
-      negativePrompt: negativeFor(outfit), resolution: '512x768', removeBackground: true
+      negativePrompt: negativeFor(outfit) + (POSE_NEGATIVE[pose] || ''), resolution: '512x768', removeBackground: true
     }).then(res => clearWhite(res.dataUrl.toString()))
     .then(url => {
       if (slot) { slot[outfit + ':' + pose] = url; save(); }
