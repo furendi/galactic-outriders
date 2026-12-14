@@ -569,13 +569,20 @@ function renderRoster() {
     m.className = 'mini';
     if (g.images && g.images.suit) { const img = new Image(); img.src = g.images.suit; img.alt = ''; m.append(img); }
     const t = document.createElement('div');
-    t.textContent = g.name + (g.bonded ? ': bonded' : ': ' + g.flirt + '%');
+    t.textContent = g.name + (g.bonded ? ': bonded' : ': ' + g.flirt + '%') + (state.roster[0] === g ? ' \u2605' : '');
     const st = document.createElement('div');
     st.className = 'stats'; st.style.gridTemplateColumns = '1fr 1fr'; st.innerHTML = statsHtml(g);
     const b = document.createElement('button');
     b.textContent = 'Talk';
     b.onclick = () => openChat(g);
-    m.append(t, st, b);
+    const m2 = document.createElement('button');
+    m2.textContent = state.roster[0] === g ? '\u2605 Main slot' : 'Make main';
+    m2.disabled = state.roster[0] === g || state.roster.length < 2;
+    m2.onclick = () => {
+      state.roster = [g, ...state.roster.filter(x => x !== g)];
+      save(); renderRoster();
+    };
+    m.append(t, st, b, m2);
     return m;
   }));
 }
